@@ -1,8 +1,6 @@
 .sidebar{
 
-    background:#071B36;
-
-    color:white;
+    background:#081B37;
 
     display:flex;
 
@@ -10,13 +8,47 @@
 
     align-items:center;
 
-    gap:25px;
-
-    padding-top:30px;
+    padding:25px 15px;
 
 }
 
-.sidebar button{
+.logo{
+
+    width:60px;
+
+    height:60px;
+
+    background:#2F6BFF;
+
+    border-radius:18px;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    color:white;
+
+    font-weight:bold;
+
+    font-size:24px;
+
+    margin-bottom:40px;
+
+}
+
+.menu{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:20px;
+
+}
+
+.menu button{
 
     width:70px;
 
@@ -24,20 +56,42 @@
 
     border:none;
 
-    border-radius:18px;
+    border-radius:16px;
 
     background:transparent;
 
     color:white;
 
+    display:flex;
+
+    flex-direction:column;
+
+    justify-content:center;
+
+    align-items:center;
+
+    gap:8px;
+
     cursor:pointer;
 
-    transition:.3s;
+    transition:.25s;
 
 }
 
-.sidebar button:hover{
+.menu button:hover{
 
-    background:#123766;
+    background:#133A6A;
+
+}
+
+.menu svg{
+
+    font-size:22px;
+
+}
+
+.menu span{
+
+    font-size:12px;
 
 }

@@ -6,17 +6,29 @@ export default function SearchPanel(){
 
         <div className="search-panel">
 
-            <h1>Where do you want to go?</h1>
+            <h1>Explore Tenerife</h1>
 
-            <input placeholder="From"/>
+            <p>Plan your trip using, bus, tram and ferry</p>
 
-            <input placeholder="To"/>
+            <input 
+            type="text"
+            placeholder="From"
+            />
+
+            <input
+            type="text"
+            placeholder="To"
+
+/>
+
 
             <button>Find Route</button>
 
-            <div className="nearby">
+            <div className="card">
 
                 <h3>Nearby Departures</h3>
+
+                <p>No Departures yet.</p>
 
             </div>
 
