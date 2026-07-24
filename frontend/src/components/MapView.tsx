@@ -2,7 +2,7 @@ import {MapContainer, TileLayer, Marker, Popup} from "react-leaflet";
 import "../styles/MapView.css";
 export default function MapView() {
 return (
-    <div className="map-wrapper">
+    <div className="map-wrapper"> 
       <MapContainer
         center={[28.2916, -16.6291]}
         zoom={11}
