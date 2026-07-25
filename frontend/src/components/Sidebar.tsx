@@ -6,7 +6,7 @@ export default function Sidebar() {
   return (
     <div className="sidebar">
       <div className="logo">
-          <img src="/vigoo-logo.png" alt="Vigoo logo" className="logo-image" />
+          <img src="/Vigoo.png" alt="Vigoo" className="logo-image" />
 
 
 
