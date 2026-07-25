@@ -1,0 +1,13 @@
+# Backend (C# / .NET)
+Backend/bin/
+Backend/obj/
+Backend/.vs/
+
+# Frontend (Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS
+.DS_Store
+Thumbs.db

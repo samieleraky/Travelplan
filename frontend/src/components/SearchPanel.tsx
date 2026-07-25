@@ -1,52 +1,120 @@
+import { useState } from "react";
+import { places } from "../data/places";
 import { FaLocationDot } from "react-icons/fa6";
 import { HiOutlineSwitchVertical } from "react-icons/hi";
 import { FaClock } from "react-icons/fa";
 import "../styles/SearchPanel.css";
 
 export default function SearchPanel() {
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+
+  const [showFromSuggestions, setShowFromSuggestions] = useState(false);
+  const [showToSuggestions, setShowToSuggestions] = useState(false);
+
+  const filteredFrom = places.filter(
+    (place) =>
+      place.toLowerCase().includes(from.toLowerCase()) &&
+      place !== from
+  );
+
+  const filteredTo = places.filter(
+    (place) =>
+      place.toLowerCase().includes(to.toLowerCase()) &&
+      place !== to
+  );
+
   return (
     <div className="search-panel">
-
-
       <h1>Hi, Where do you want to go?</h1>
 
+      {/* FROM */}
       <div className="input-group">
         <label>From</label>
 
         <div className="input-wrapper">
           <FaLocationDot />
+
           <input
             type="text"
             placeholder="Start"
+            value={from}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setShowFromSuggestions(true);
+            }}
           />
         </div>
+
+        {showFromSuggestions && filteredFrom.length > 0 && (
+          <div className="suggestions">
+            {filteredFrom.map((place) => (
+              <div
+                key={place}
+                className="suggestion"
+                onClick={() => {
+                  setFrom(place);
+                  setShowFromSuggestions(false);
+                }}
+              >
+                {place}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
+      {/* SWAP BUTTON */}
       <button className="swap-button">
         <HiOutlineSwitchVertical />
       </button>
 
+      {/* TO */}
       <div className="input-group">
         <label>To</label>
 
         <div className="input-wrapper">
           <FaLocationDot />
+
           <input
             type="text"
             placeholder="Destination"
+            value={to}
+            onChange={(e) => {
+              setTo(e.target.value);
+              setShowToSuggestions(true);
+            }}
           />
         </div>
+
+        {showToSuggestions && filteredTo.length > 0 && (
+          <div className="suggestions">
+            {filteredTo.map((place) => (
+              <div
+                key={place}
+                className="suggestion"
+                onClick={() => {
+                  setTo(place);
+                  setShowToSuggestions(false);
+                }}
+              >
+                {place}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
+      {/* DEPARTURE */}
       <button className="departure-button">
         <FaClock />
-        Depart now
+        <span>Depart now</span>
       </button>
 
+      {/* FIND ROUTE */}
       <button className="route-button">
         Find Route
       </button>
-
     </div>
   );
 }
