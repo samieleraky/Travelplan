@@ -11,3 +11,6 @@ frontend/.vite/
 # OS
 .DS_Store
 Thumbs.db
+
+.vs/
+Backend/.vs/
