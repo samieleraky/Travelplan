@@ -14,14 +14,14 @@ export default function SearchPanel() {
 
   const filteredFrom = places.filter(
     (place) =>
-      place.toLowerCase().includes(from.toLowerCase()) &&
-      place !== from
+      place.name.toLowerCase().includes(from.toLowerCase()) &&
+      place.name !== from
   );
 
   const filteredTo = places.filter(
     (place) =>
-      place.toLowerCase().includes(to.toLowerCase()) &&
-      place !== to
+      place.name.toLowerCase().includes(to.toLowerCase()) &&
+      place.name !== to
   );
 
   return (
@@ -50,14 +50,14 @@ export default function SearchPanel() {
           <div className="suggestions">
             {filteredFrom.map((place) => (
               <div
-                key={place}
+                key={place.name}
                 className="suggestion"
                 onClick={() => {
-                  setFrom(place);
+                  setFrom(place.name);
                   setShowFromSuggestions(false);
                 }}
               >
-                {place}
+                {place.name}
               </div>
             ))}
           </div>
@@ -65,7 +65,14 @@ export default function SearchPanel() {
       </div>
 
       {/* SWAP BUTTON */}
-      <button className="swap-button">
+      <button
+        className="swap-button"
+        onClick={() => {
+          const temp = from;
+          setFrom(to);
+          setTo(temp);
+        }}
+      >
         <HiOutlineSwitchVertical />
       </button>
 
@@ -91,14 +98,14 @@ export default function SearchPanel() {
           <div className="suggestions">
             {filteredTo.map((place) => (
               <div
-                key={place}
+                key={place.name}
                 className="suggestion"
                 onClick={() => {
-                  setTo(place);
+                  setTo(place.name);
                   setShowToSuggestions(false);
                 }}
               >
-                {place}
+                {place.name}
               </div>
             ))}
           </div>
