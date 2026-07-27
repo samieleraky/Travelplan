@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { places } from "../data/places";
+import { searchPlaces } from "../services/placeService";
 import { FaLocationDot } from "react-icons/fa6";
 import { HiOutlineSwitchVertical } from "react-icons/hi";
 import { FaClock } from "react-icons/fa";
 import "../styles/SearchPanel.css";
+import type {Place} from "../types/place";
 
 export default function SearchPanel() {
   const [from, setFrom] = useState("");
@@ -12,18 +13,8 @@ export default function SearchPanel() {
   const [showFromSuggestions, setShowFromSuggestions] = useState(false);
   const [showToSuggestions, setShowToSuggestions] = useState(false);
 
-  const filteredFrom = places.filter(
-    (place) =>
-      place.name.toLowerCase().includes(from.toLowerCase()) &&
-      place.name !== from
-  );
-
-  const filteredTo = places.filter(
-    (place) =>
-      place.name.toLowerCase().includes(to.toLowerCase()) &&
-      place.name !== to
-  );
-
+  const [filteredFrom, setFilteredFrom] = useState<Place[]>([]);
+const [filteredTo, setFilteredTo] = useState<Place[]>([]);
   return (
     <div className="search-panel">
       <h1>Hi, Where do you want to go?</h1>
@@ -39,8 +30,20 @@ export default function SearchPanel() {
             type="text"
             placeholder="Start"
             value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
+            onChange={async (e) => {
+              const value = e.target.value;
+
+              setFrom(value);
+
+              if (value.length === 0) {
+                setFilteredFrom([]);
+                setShowFromSuggestions(false);
+                return;
+              }
+
+              const results = await searchPlaces(value);
+
+              setFilteredFrom(results);
               setShowFromSuggestions(true);
             }}
           />
@@ -64,7 +67,7 @@ export default function SearchPanel() {
         )}
       </div>
 
-      {/* SWAP BUTTON */}
+      {/* SWAP */}
       <button
         className="swap-button"
         onClick={() => {
@@ -87,8 +90,20 @@ export default function SearchPanel() {
             type="text"
             placeholder="Destination"
             value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
+            onChange={async (e) => {
+              const value = e.target.value;
+
+              setTo(value);
+
+              if (value.length === 0) {
+                setFilteredTo([]);
+                setShowToSuggestions(false);
+                return;
+              }
+
+              const results = await searchPlaces(value);
+
+              setFilteredTo(results);
               setShowToSuggestions(true);
             }}
           />
@@ -112,13 +127,11 @@ export default function SearchPanel() {
         )}
       </div>
 
-      {/* DEPARTURE */}
       <button className="departure-button">
         <FaClock />
         <span>Depart now</span>
       </button>
 
-      {/* FIND ROUTE */}
       <button className="route-button">
         Find Route
       </button>

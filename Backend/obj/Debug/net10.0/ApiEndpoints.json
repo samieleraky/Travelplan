@@ -1,0 +1,18 @@
+[
+  {
+    "ContainingType": "Backend.Controllers.PlacesController",
+    "Method": "Search",
+    "RelativePath": "api/Places/search",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "query",
+        "Type": "System.String",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  }
+]
