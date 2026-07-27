@@ -1,39 +1,30 @@
-﻿using Backend.DTOs;
+﻿using Backend.Data;
+using Backend.DTOs;
 using Backend.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Services;
 
 public class PlaceService : IPlaceService
 {
-    public Task<List<PlaceDto>> SearchAsync(string query)
+    private readonly ViaGooDbContext _context;
+
+    public PlaceService(ViaGooDbContext context)
     {
-        var places = new List<PlaceDto>
-        {
-            new()
-            {
-                Name = "Costa Adeje",
-                Latitude = 28.1225,
-                Longitude = -16.7260
-            },
+        _context = context;
+    }
 
-            new()
+    public async Task<List<PlaceDto>> SearchAsync(string query)
+    {
+        return await _context.Places
+            .Where(p => p.Name.ToLower().Contains(query.ToLower()))
+            .OrderBy(p => p.Name)
+            .Select(p => new PlaceDto
             {
-                Name = "Los Cristianos",
-                Latitude = 28.0497,
-                Longitude = -16.7205
-            },
-
-            new()
-            {
-                Name = "Santa Cruz",
-                Latitude = 28.4636,
-                Longitude = -16.2518
-            }
-        };
-
-        return Task.FromResult(
-            places
-                .Where(p => p.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-                .ToList());
+                Name = p.Name,
+                Latitude = p.Latitude,
+                Longitude = p.Longitude
+            })
+            .ToListAsync();
     }
 }
