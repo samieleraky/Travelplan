@@ -5,8 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
-//Cors policy to allow requests from the React frontend running on localhost:5173
+// CORS - tillader React frontend
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactApp", policy =>
@@ -17,20 +16,24 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Add services to the container.
+// Services
 builder.Services.AddControllers();
 builder.Services.AddHttpClient();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
 builder.Services.AddScoped<IPlaceService, PlaceService>();
 builder.Services.AddScoped<IRouteService, RouteService>();
-builder.Services.AddDbContext<ViaGooDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddDbContext<ViaGooDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    )
+);
 
 var app = builder.Build();
 
-
+// Database
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<ViaGooDbContext>();
@@ -40,14 +43,15 @@ using (var scope = app.Services.CreateScope())
     DataSeeder.Seed(context);
 }
 
-// Configure the HTTP request pipeline.
+// CORS
+app.UseCors("ReactApp");
+
+// Swagger
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-app.UseCors("ReactApp");
 
 app.UseHttpsRedirection();
 

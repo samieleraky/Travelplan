@@ -1,0 +1,42 @@
+.route-info {
+  position: absolute;
+  left: 330px;
+  bottom: 30px;
+
+  display: flex;
+  gap: 30px;
+
+  background: white;
+  padding: 18px 24px;
+
+  border-radius: 14px;
+
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+
+  z-index: 1000;
+}
+
+.route-info-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.route-info-item svg {
+  font-size: 20px;
+}
+
+.route-info-item div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.route-info-item span {
+  font-size: 12px;
+  color: #777;
+}
+
+.route-info-item strong {
+  font-size: 16px;
+}

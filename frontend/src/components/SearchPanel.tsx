@@ -1,20 +1,72 @@
 import { useState } from "react";
 import { searchPlaces } from "../services/placeService";
+import { getRoute } from "../services/routeService";
 import { FaLocationDot } from "react-icons/fa6";
 import { HiOutlineSwitchVertical } from "react-icons/hi";
 import { FaClock } from "react-icons/fa";
 import "../styles/SearchPanel.css";
-import type {Place} from "../types/place";
+import type { Place } from "../types/place";
 
-export default function SearchPanel() {
+export interface RouteData {
+  distance: number;
+  duration: number;
+  geometry: [number, number][];
+}
+
+type SearchPanelProps = {
+  setRoute: (route: RouteData) => void;
+};
+
+export default function SearchPanel({
+  setRoute,
+}: SearchPanelProps) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+
+  const [selectedFrom, setSelectedFrom] = useState<Place | null>(null);
+  const [selectedTo, setSelectedTo] = useState<Place | null>(null);
 
   const [showFromSuggestions, setShowFromSuggestions] = useState(false);
   const [showToSuggestions, setShowToSuggestions] = useState(false);
 
   const [filteredFrom, setFilteredFrom] = useState<Place[]>([]);
-const [filteredTo, setFilteredTo] = useState<Place[]>([]);
+  const [filteredTo, setFilteredTo] = useState<Place[]>([]);
+
+  // Henter en rute fra backend
+  const handleFindRoute = async () => {
+    if (!selectedFrom || !selectedTo) {
+      alert("Please choose both locations.");
+      return;
+    }
+
+    try {
+      const route = await getRoute({
+        fromLatitude: selectedFrom.latitude,
+        fromLongitude: selectedFrom.longitude,
+        toLatitude: selectedTo.latitude,
+        toLongitude: selectedTo.longitude,
+      });
+
+      console.log("ROUTE:", route);
+
+      // Sender hele ruten til LandingPage
+      //
+      // route indeholder:
+      // - distance
+      // - duration
+      // - geometry
+      setRoute({
+        distance: route.distance,
+        duration: route.duration,
+        geometry: route.geometry,
+      });
+
+    } catch (error) {
+      console.error("Failed to get route:", error);
+      alert("Could not find route.");
+    }
+  };
+
   return (
     <div className="search-panel">
       <h1>Hi, Where do you want to go?</h1>
@@ -34,6 +86,7 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
               const value = e.target.value;
 
               setFrom(value);
+              setSelectedFrom(null);
 
               if (value.length === 0) {
                 setFilteredFrom([]);
@@ -41,10 +94,14 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
                 return;
               }
 
-              const results = await searchPlaces(value);
+              try {
+                const results = await searchPlaces(value);
 
-              setFilteredFrom(results);
-              setShowFromSuggestions(true);
+                setFilteredFrom(results);
+                setShowFromSuggestions(true);
+              } catch (error) {
+                console.error("Failed to search places:", error);
+              }
             }}
           />
         </div>
@@ -53,10 +110,11 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
           <div className="suggestions">
             {filteredFrom.map((place) => (
               <div
-                key={place.name}
+                key={`${place.name}-${place.latitude}-${place.longitude}`}
                 className="suggestion"
                 onClick={() => {
                   setFrom(place.name);
+                  setSelectedFrom(place);
                   setShowFromSuggestions(false);
                 }}
               >
@@ -71,9 +129,15 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
       <button
         className="swap-button"
         onClick={() => {
-          const temp = from;
+          const tempText = from;
+
           setFrom(to);
-          setTo(temp);
+          setTo(tempText);
+
+          const tempPlace = selectedFrom;
+
+          setSelectedFrom(selectedTo);
+          setSelectedTo(tempPlace);
         }}
       >
         <HiOutlineSwitchVertical />
@@ -94,6 +158,7 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
               const value = e.target.value;
 
               setTo(value);
+              setSelectedTo(null);
 
               if (value.length === 0) {
                 setFilteredTo([]);
@@ -101,10 +166,14 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
                 return;
               }
 
-              const results = await searchPlaces(value);
+              try {
+                const results = await searchPlaces(value);
 
-              setFilteredTo(results);
-              setShowToSuggestions(true);
+                setFilteredTo(results);
+                setShowToSuggestions(true);
+              } catch (error) {
+                console.error("Failed to search places:", error);
+              }
             }}
           />
         </div>
@@ -113,10 +182,11 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
           <div className="suggestions">
             {filteredTo.map((place) => (
               <div
-                key={place.name}
+                key={`${place.name}-${place.latitude}-${place.longitude}`}
                 className="suggestion"
                 onClick={() => {
                   setTo(place.name);
+                  setSelectedTo(place);
                   setShowToSuggestions(false);
                 }}
               >
@@ -127,12 +197,17 @@ const [filteredTo, setFilteredTo] = useState<Place[]>([]);
         )}
       </div>
 
+      {/* DEPARTURE */}
       <button className="departure-button">
         <FaClock />
         <span>Depart now</span>
       </button>
 
-      <button className="route-button">
+      {/* FIND ROUTE */}
+      <button
+        className="route-button"
+        onClick={handleFindRoute}
+      >
         Find Route
       </button>
     </div>

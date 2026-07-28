@@ -11,3 +11,25 @@
     background:#f5f7fb;
 
 }
+
+.route-info {
+  position: absolute;
+  bottom: 30px;
+  left: 350px;
+
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+
+  z-index: 1000;
+}
+
+.route-info h2 {
+  margin-top: 0;
+}
+
+.route-info p {
+  margin: 6px 0;
+}
