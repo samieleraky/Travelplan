@@ -10,27 +10,40 @@ public class RouteService : IRouteService
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
 
-    public RouteService(HttpClient httpClient, IConfiguration configuration)
+    public RouteService(
+        HttpClient httpClient,
+        IConfiguration configuration)
     {
         _httpClient = httpClient;
         _configuration = configuration;
     }
 
-    public async Task<RouteResponseDto> GetRouteAsync(RouteRequestDto request)
+    public async Task<RouteResponseDto> GetRouteAsync(
+    RouteRequestDto request)
     {
         var apiKey = _configuration["OpenRouteService:ApiKey"];
-
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            throw new Exception("OpenRouteService API key is missing.");
-        }
 
         var body = new
         {
             coordinates = new[]
             {
-                new[] { request.FromLongitude, request.FromLatitude },
-                new[] { request.ToLongitude, request.ToLatitude }
+            new[]
+            {
+                request.FromLongitude,
+                request.FromLatitude
+            },
+            new[]
+            {
+                request.ToLongitude,
+                request.ToLatitude
+            }
+        },
+
+            // VIGTIGT:
+            // Bed OpenRouteService om GeoJSON-geometri
+            options = new
+            {
+                avoid_features = new string[] { }
             }
         };
 
@@ -42,74 +55,94 @@ public class RouteService : IRouteService
             "application/json"
         );
 
-        using var httpRequest = new HttpRequestMessage(
-            HttpMethod.Post,
-            "https://api.openrouteservice.org/v2/directions/driving-car/geojson"
-        );
+        _httpClient.DefaultRequestHeaders.Clear();
 
-        httpRequest.Headers.TryAddWithoutValidation(
+        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
             "Authorization",
             apiKey
         );
 
-        httpRequest.Content = content;
+        // OpenRouteService GeoJSON endpoint
+        // OBS: geometrien kommer IKKE som GeoJSON hvis man bruger
+        // "?geometry_format=geojson" på det almindelige endpoint.
+        // Man skal bruge det dedikerede "/geojson"-endpoint i stedet.
+        var url =
+            $"https://api.openrouteservice.org/v2/directions/{request.Profile}/geojson";
 
-        var orsResponse = await _httpClient.SendAsync(httpRequest);
+        var orsResponse = await _httpClient.PostAsync(
+            url,
+            content
+        );
 
-        var responseJson = await orsResponse.Content.ReadAsStringAsync();
+        var responseJson =
+            await orsResponse.Content.ReadAsStringAsync();
 
+        // Hvis OpenRouteService giver fejl, så vis den rigtige fejl
         if (!orsResponse.IsSuccessStatusCode)
         {
             throw new Exception(
-                $"OpenRouteService returned {orsResponse.StatusCode}: {responseJson}"
+                $"OpenRouteService error: {responseJson}"
             );
         }
 
-        using var document = JsonDocument.Parse(responseJson);
+        using var document =
+            JsonDocument.Parse(responseJson);
 
-        var route = document
-            .RootElement
+        var root = document.RootElement;
+
+        // GeoJSON-endpointet returnerer en FeatureCollection,
+        // så ruten ligger i "features", ikke i "routes"
+        var feature = root
             .GetProperty("features")[0];
 
-        var properties = route
+        var properties = feature
             .GetProperty("properties");
 
         var summary = properties
             .GetProperty("summary");
 
-        var distance = summary
-            .GetProperty("distance")
-            .GetDouble();
+        var distance =
+            summary
+                .GetProperty("distance")
+                .GetDouble();
 
-        var duration = summary
-            .GetProperty("duration")
-            .GetDouble();
+        var duration =
+            summary
+                .GetProperty("duration")
+                .GetDouble();
 
-        var geometry = route
-            .GetProperty("geometry");
+        // GeoJSON geometry
+        var geometry =
+            feature.GetProperty("geometry");
 
-        var coordinates = geometry
-            .GetProperty("coordinates");
+        var coordinates =
+            geometry.GetProperty("coordinates");
 
-        var routeCoordinates = new List<List<double>>();
+        var routeGeometry =
+            new List<List<double>>();
 
         foreach (var coordinate in coordinates.EnumerateArray())
         {
-            var longitude = coordinate[0].GetDouble();
-            var latitude = coordinate[1].GetDouble();
+            var longitude =
+                coordinate[0].GetDouble();
 
-            routeCoordinates.Add(new List<double>
-            {
+            var latitude =
+                coordinate[1].GetDouble();
+
+            routeGeometry.Add(
+                new List<double>
+                {
                 longitude,
                 latitude
-            });
+                }
+            );
         }
 
         return new RouteResponseDto
         {
             Distance = distance,
             Duration = duration,
-            Geometry = routeCoordinates
+            Geometry = routeGeometry
         };
     }
 }

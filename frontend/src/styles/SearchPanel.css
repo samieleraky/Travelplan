@@ -157,3 +157,48 @@
 .suggestion:hover{
     background:#f2f6ff;
 }
+
+.transport-options {
+  display: flex;
+  gap: 8px;
+
+  background: white;
+  border-radius: 14px;
+  padding: 6px;
+
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .08);
+}
+
+.transport-button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+
+  background: transparent;
+  color: #666;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: .2s;
+}
+
+.transport-button svg {
+  font-size: 16px;
+}
+
+.transport-button:hover {
+  background: #f2f6ff;
+}
+
+.transport-button.active {
+  background: #2F6BFF;
+  color: white;
+}

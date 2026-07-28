@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { searchPlaces } from "../services/placeService";
-import { getRoute } from "../services/routeService";
-import { FaLocationDot } from "react-icons/fa6";
+import {
+  getRoute,
+  type RouteProfile,
+} from "../services/routeService";
+
+import { FaLocationDot, FaCar, FaBicycle, FaPersonWalking } from "react-icons/fa6";
 import { HiOutlineSwitchVertical } from "react-icons/hi";
 import { FaClock } from "react-icons/fa";
+
 import "../styles/SearchPanel.css";
 import type { Place } from "../types/place";
 
@@ -23,16 +28,29 @@ export default function SearchPanel({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
-  const [selectedFrom, setSelectedFrom] = useState<Place | null>(null);
-  const [selectedTo, setSelectedTo] = useState<Place | null>(null);
+  const [selectedFrom, setSelectedFrom] =
+    useState<Place | null>(null);
 
-  const [showFromSuggestions, setShowFromSuggestions] = useState(false);
-  const [showToSuggestions, setShowToSuggestions] = useState(false);
+  const [selectedTo, setSelectedTo] =
+    useState<Place | null>(null);
 
-  const [filteredFrom, setFilteredFrom] = useState<Place[]>([]);
-  const [filteredTo, setFilteredTo] = useState<Place[]>([]);
+  const [showFromSuggestions, setShowFromSuggestions] =
+    useState(false);
 
-  // Henter en rute fra backend
+  const [showToSuggestions, setShowToSuggestions] =
+    useState(false);
+
+  const [filteredFrom, setFilteredFrom] =
+    useState<Place[]>([]);
+
+  const [filteredTo, setFilteredTo] =
+    useState<Place[]>([]);
+
+  // Valgt transportform
+  const [profile, setProfile] =
+    useState<RouteProfile>("driving-car");
+
+  // Hent rute
   const handleFindRoute = async () => {
     if (!selectedFrom || !selectedTo) {
       alert("Please choose both locations.");
@@ -43,18 +61,17 @@ export default function SearchPanel({
       const route = await getRoute({
         fromLatitude: selectedFrom.latitude,
         fromLongitude: selectedFrom.longitude,
+
         toLatitude: selectedTo.latitude,
         toLongitude: selectedTo.longitude,
+
+        // Bruger den transportform brugeren har valgt
+        profile: profile,
       });
 
       console.log("ROUTE:", route);
 
       // Sender hele ruten til LandingPage
-      //
-      // route indeholder:
-      // - distance
-      // - duration
-      // - geometry
       setRoute({
         distance: route.distance,
         duration: route.duration,
@@ -69,6 +86,7 @@ export default function SearchPanel({
 
   return (
     <div className="search-panel">
+
       <h1>Hi, Where do you want to go?</h1>
 
       {/* FROM */}
@@ -99,30 +117,38 @@ export default function SearchPanel({
 
                 setFilteredFrom(results);
                 setShowFromSuggestions(true);
+
               } catch (error) {
-                console.error("Failed to search places:", error);
+                console.error(
+                  "Failed to search places:",
+                  error
+                );
               }
             }}
           />
         </div>
 
-        {showFromSuggestions && filteredFrom.length > 0 && (
-          <div className="suggestions">
-            {filteredFrom.map((place) => (
-              <div
-                key={`${place.name}-${place.latitude}-${place.longitude}`}
-                className="suggestion"
-                onClick={() => {
-                  setFrom(place.name);
-                  setSelectedFrom(place);
-                  setShowFromSuggestions(false);
-                }}
-              >
-                {place.name}
-              </div>
-            ))}
-          </div>
-        )}
+        {showFromSuggestions &&
+          filteredFrom.length > 0 && (
+            <div className="suggestions">
+
+              {filteredFrom.map((place) => (
+                <div
+                  key={`${place.name}-${place.latitude}-${place.longitude}`}
+                  className="suggestion"
+
+                  onClick={() => {
+                    setFrom(place.name);
+                    setSelectedFrom(place);
+                    setShowFromSuggestions(false);
+                  }}
+                >
+                  {place.name}
+                </div>
+              ))}
+
+            </div>
+          )}
       </div>
 
       {/* SWAP */}
@@ -154,6 +180,7 @@ export default function SearchPanel({
             type="text"
             placeholder="Destination"
             value={to}
+
             onChange={async (e) => {
               const value = e.target.value;
 
@@ -167,34 +194,93 @@ export default function SearchPanel({
               }
 
               try {
-                const results = await searchPlaces(value);
+                const results =
+                  await searchPlaces(value);
 
                 setFilteredTo(results);
                 setShowToSuggestions(true);
+
               } catch (error) {
-                console.error("Failed to search places:", error);
+                console.error(
+                  "Failed to search places:",
+                  error
+                );
               }
             }}
           />
         </div>
 
-        {showToSuggestions && filteredTo.length > 0 && (
-          <div className="suggestions">
-            {filteredTo.map((place) => (
-              <div
-                key={`${place.name}-${place.latitude}-${place.longitude}`}
-                className="suggestion"
-                onClick={() => {
-                  setTo(place.name);
-                  setSelectedTo(place);
-                  setShowToSuggestions(false);
-                }}
-              >
-                {place.name}
-              </div>
-            ))}
-          </div>
-        )}
+        {showToSuggestions &&
+          filteredTo.length > 0 && (
+            <div className="suggestions">
+
+              {filteredTo.map((place) => (
+                <div
+                  key={`${place.name}-${place.latitude}-${place.longitude}`}
+                  className="suggestion"
+
+                  onClick={() => {
+                    setTo(place.name);
+                    setSelectedTo(place);
+                    setShowToSuggestions(false);
+                  }}
+                >
+                  {place.name}
+                </div>
+              ))}
+
+            </div>
+          )}
+      </div>
+
+      {/* TRANSPORT OPTIONS */}
+      <div className="transport-options">
+
+        <button
+          type="button"
+          className={
+            profile === "driving-car"
+              ? "transport-button active"
+              : "transport-button"
+          }
+          onClick={() => {
+            setProfile("driving-car");
+          }}
+        >
+          <FaCar />
+          <span>Driving</span>
+        </button>
+
+        <button
+          type="button"
+          className={
+            profile === "foot-walking"
+              ? "transport-button active"
+              : "transport-button"
+          }
+          onClick={() => {
+            setProfile("foot-walking");
+          }}
+        >
+          <FaPersonWalking />
+          <span>Walking</span>
+        </button>
+
+        <button
+          type="button"
+          className={
+            profile === "cycling-regular"
+              ? "transport-button active"
+              : "transport-button"
+          }
+          onClick={() => {
+            setProfile("cycling-regular");
+          }}
+        >
+          <FaBicycle />
+          <span>Cycling</span>
+        </button>
+
       </div>
 
       {/* DEPARTURE */}
@@ -210,6 +296,7 @@ export default function SearchPanel({
       >
         Find Route
       </button>
+
     </div>
   );
 }
