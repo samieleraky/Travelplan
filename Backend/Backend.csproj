@@ -22,4 +22,11 @@
     <Folder Include="Mappings\" />
   </ItemGroup>
 
+  <!-- Kopierer alle GTFS-filer til bin-mappen -->
+  <ItemGroup>
+    <Content Include="GTFS\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>
