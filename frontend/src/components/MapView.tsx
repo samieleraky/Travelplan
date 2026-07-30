@@ -8,10 +8,14 @@ import {
 } from "react-leaflet";
 
 import { useEffect } from "react";
+
+import type { NearbyStop } from "../services/gtfsService";
+
 import "../styles/MapView.css";
 
 type MapViewProps = {
   geometry: [number, number][];
+  nearbyStops: NearbyStop[];
 };
 
 type RouteMapProps = {
@@ -22,15 +26,9 @@ function RouteMap({ routeCoordinates }: RouteMapProps) {
   const map = useMap();
 
   useEffect(() => {
-    if (routeCoordinates.length === 0) {
-      return;
-    }
+    if (routeCoordinates.length === 0) return;
 
-    const bounds = routeCoordinates.map(
-      ([latitude, longitude]) => [latitude, longitude] as [number, number]
-    );
-
-    map.fitBounds(bounds, {
+    map.fitBounds(routeCoordinates, {
       padding: [50, 50],
     });
   }, [routeCoordinates, map]);
@@ -38,16 +36,16 @@ function RouteMap({ routeCoordinates }: RouteMapProps) {
   return null;
 }
 
-export default function MapView({ geometry }: MapViewProps) {
-  // OpenRouteService:
-  // [longitude, latitude]
+export default function MapView({
+  geometry,
+  nearbyStops,
+}: MapViewProps) {
 
-  // Leaflet:
-  // [latitude, longitude]
+  // OpenRouteService sender [lng,lat]
+  // Leaflet bruger [lat,lng]
 
-  const routeCoordinates: [number, number][] = geometry.map(
-    ([longitude, latitude]) => [latitude, longitude]
-  );
+  const routeCoordinates: [number, number][] =
+    geometry.map(([lng, lat]) => [lat, lng]);
 
   return (
     <div className="map-wrapper">
@@ -58,31 +56,44 @@ export default function MapView({ geometry }: MapViewProps) {
         className="map-container"
       >
         <TileLayer
-          attribution="&copy; OpenStreetMap contributors"
+          attribution="© OpenStreetMap contributors"
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* Flytter/zoomer kortet til den nye rute */}
         <RouteMap routeCoordinates={routeCoordinates} />
 
-        {/* Selve ruten */}
         {routeCoordinates.length > 0 && (
           <>
             <Polyline positions={routeCoordinates} />
 
-            {/* Start */}
             <Marker position={routeCoordinates[0]}>
               <Popup>Start</Popup>
             </Marker>
 
-            {/* Destination */}
             <Marker
-              position={routeCoordinates[routeCoordinates.length - 1]}
+              position={
+                routeCoordinates[
+                  routeCoordinates.length - 1
+                ]
+              }
             >
               <Popup>Destination</Popup>
             </Marker>
           </>
         )}
+
+        {nearbyStops.map((stop) => (
+          <Marker
+            key={stop.stopId}
+            position={[stop.latitude, stop.longitude]}
+          >
+            <Popup>
+              <strong>{stop.name}</strong>
+              <br />
+              {Math.round(stop.distance)} m
+            </Popup>
+          </Marker>
+        ))}
       </MapContainer>
     </div>
   );

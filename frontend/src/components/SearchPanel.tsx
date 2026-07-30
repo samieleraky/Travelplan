@@ -5,6 +5,11 @@ import {
   type RouteProfile,
 } from "../services/routeService";
 
+import {
+  getNearbyStops,
+  type NearbyStop,
+} from "../services/gtfsService";
+
 import { FaLocationDot, FaCar, FaBicycle, FaPersonWalking } from "react-icons/fa6";
 import { HiOutlineSwitchVertical } from "react-icons/hi";
 import { FaClock } from "react-icons/fa";
@@ -20,10 +25,12 @@ export interface RouteData {
 
 type SearchPanelProps = {
   setRoute: (route: RouteData) => void;
+  setNearbyStops: (stops: NearbyStop[]) => void;
 };
 
 export default function SearchPanel({
   setRoute,
+  setNearbyStops,
 }: SearchPanelProps) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -77,6 +84,13 @@ export default function SearchPanel({
         duration: route.duration,
         geometry: route.geometry,
       });
+const stops = await getNearbyStops(
+  selectedFrom.latitude,
+  selectedFrom.longitude
+);
+
+setNearbyStops(stops);
+
 
     } catch (error) {
       console.error("Failed to get route:", error);

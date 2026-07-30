@@ -70,7 +70,18 @@ namespace Backend.Services
                     StopId = cols[3],
                     StopSequence = int.Parse(cols[4])
                 });
+
             }
+        }
+        private TimeSpan ParseGtfsTime(string time)
+        {
+            var parts = time.Split(':');
+
+            int hours = int.Parse(parts[0]);
+            int minutes = int.Parse(parts[1]);
+            int seconds = int.Parse(parts[2]);
+
+            return new TimeSpan(hours, minutes, seconds);
         }
     }
 }

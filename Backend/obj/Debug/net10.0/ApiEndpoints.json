@@ -1,5 +1,21 @@
 [
   {
+    "ContainingType": "Backend.Controllers.GTFSController",
+    "Method": "GetNearbyStops",
+    "RelativePath": "api/GTFS/nearby",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "Backend.DTOs.NearbyStopsRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Backend.Controllers.PlacesController",
     "Method": "Search",
     "RelativePath": "api/Places/search",
@@ -10,6 +26,43 @@
       {
         "Name": "query",
         "Type": "System.String",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Backend.Controllers.RouteController",
+    "Method": "GetRoute",
+    "RelativePath": "api/Route",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "Backend.DTOs.RouteRequestDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Backend.Controllers.TransitController",
+    "Method": "GetNearest",
+    "RelativePath": "api/Transit/nearest",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "lat",
+        "Type": "System.Double",
+        "IsRequired": false
+      },
+      {
+        "Name": "lon",
+        "Type": "System.Double",
         "IsRequired": false
       }
     ],

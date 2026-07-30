@@ -5,6 +5,37 @@
     "version": "1.0"
   },
   "paths": {
+    "/api/GTFS/nearby": {
+      "post": {
+        "tags": [
+          "GTFS"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NearbyStopsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NearbyStopsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/NearbyStopsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Places/search": {
       "get": {
         "tags": [
@@ -25,12 +56,129 @@
           }
         }
       }
+    },
+    "/api/Route": {
+      "post": {
+        "tags": [
+          "Route"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Transit/nearest": {
+      "get": {
+        "tags": [
+          "Transit"
+        ],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
-  "components": { },
+  "components": {
+    "schemas": {
+      "NearbyStopsRequest": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RouteRequestDto": {
+        "type": "object",
+        "properties": {
+          "fromLatitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "fromLongitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "toLatitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "toLongitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "profile": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
   "tags": [
     {
+      "name": "GTFS"
+    },
+    {
       "name": "Places"
+    },
+    {
+      "name": "Route"
+    },
+    {
+      "name": "Transit"
     }
   ]
 }

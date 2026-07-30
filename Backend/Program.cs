@@ -24,6 +24,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<GTFSService>();
 builder.Services.AddScoped<IPlaceService, PlaceService>();
 builder.Services.AddScoped<IRouteService, RouteService>();
+builder.Services.AddSingleton<TransitPlanner>();
 
 builder.Services.AddDbContext<ViaGooDbContext>(options =>
     options.UseNpgsql(

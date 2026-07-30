@@ -5,6 +5,8 @@ import SearchPanel from "../components/SearchPanel";
 import MapView from "../components/MapView";
 import RouteInfo from "../components/RouteInfo";
 
+import type { NearbyStop } from "../services/gtfsService";
+
 import "../styles/LandingPage.css";
 
 export interface RouteData {
@@ -16,13 +18,21 @@ export interface RouteData {
 export default function LandingPage() {
   const [route, setRoute] = useState<RouteData | null>(null);
 
+  const [nearbyStops, setNearbyStops] = useState<NearbyStop[]>([]);
+
   return (
     <div className="landing-page">
       <Sidebar />
 
-      <SearchPanel setRoute={setRoute} />
+      <SearchPanel
+        setRoute={setRoute}
+        setNearbyStops={setNearbyStops}
+      />
 
-      <MapView geometry={route?.geometry ?? []} />
+      <MapView
+        geometry={route?.geometry ?? []}
+        nearbyStops={nearbyStops}
+      />
 
       {route && (
         <RouteInfo
