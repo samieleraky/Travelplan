@@ -36,6 +36,59 @@
         }
       }
     },
+    "/api/GTFS/{stopId}/departures": {
+      "get": {
+        "tags": [
+          "GTFS"
+        ],
+        "parameters": [
+          {
+            "name": "stopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/GTFS/debug/{stopId}": {
+      "get": {
+        "tags": [
+          "GTFS"
+        ],
+        "parameters": [
+          {
+            "name": "stopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Places/search": {
       "get": {
         "tags": [
@@ -157,10 +210,6 @@
           "toLongitude": {
             "type": "number",
             "format": "double"
-          },
-          "profile": {
-            "type": "string",
-            "nullable": true
           }
         },
         "additionalProperties": false

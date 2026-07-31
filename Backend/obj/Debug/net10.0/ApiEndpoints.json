@@ -1,6 +1,43 @@
 [
   {
     "ContainingType": "Backend.Controllers.GTFSController",
+    "Method": "GetDepartures",
+    "RelativePath": "api/GTFS/{stopId}/departures",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "stopId",
+        "Type": "System.String",
+        "IsRequired": true
+      },
+      {
+        "Name": "count",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Backend.Controllers.GTFSController",
+    "Method": "Debug",
+    "RelativePath": "api/GTFS/debug/{stopId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "stopId",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Backend.Controllers.GTFSController",
     "Method": "GetNearbyStops",
     "RelativePath": "api/GTFS/nearby",
     "HttpMethod": "POST",

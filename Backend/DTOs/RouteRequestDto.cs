@@ -8,6 +8,6 @@
         public double ToLatitude { get; set; }
         public double ToLongitude { get; set; }
 
-        public string Profile { get; set; } = "driving-car";
+       
     }
 }

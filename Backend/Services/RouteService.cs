@@ -1,148 +1,248 @@
-﻿using System.Text;
-using System.Text.Json;
-using Backend.DTOs;
+﻿using Backend.DTOs;
 using Backend.Interfaces;
+using Backend.Models;
 
 namespace Backend.Services;
 
 public class RouteService : IRouteService
 {
-    private readonly HttpClient _httpClient;
-    private readonly IConfiguration _configuration;
+    private readonly GTFSService _gtfsService;
 
-    public RouteService(
-        HttpClient httpClient,
-        IConfiguration configuration)
+    public RouteService(GTFSService gtfsService)
     {
-        _httpClient = httpClient;
-        _configuration = configuration;
+        _gtfsService = gtfsService;
     }
 
     public async Task<RouteResponseDto> GetRouteAsync(
-    RouteRequestDto request)
+        RouteRequestDto request)
     {
-        var apiKey = _configuration["OpenRouteService:ApiKey"];
+        var now = DateTime.Now.TimeOfDay;
 
-        var body = new
+        // Find de 5 stoppesteder, der ligger tættest
+        // på start og destination.
+        var fromStops = GetNearestStops(
+            request.FromLatitude,
+            request.FromLongitude,
+            5);
+
+        var toStops = GetNearestStops(
+            request.ToLatitude,
+            request.ToLongitude,
+            5);
+
+        Console.WriteLine("----- ROUTE SEARCH -----");
+
+        Console.WriteLine(
+            $"From: {request.FromLatitude}, {request.FromLongitude}");
+
+        Console.WriteLine(
+            $"To: {request.ToLatitude}, {request.ToLongitude}");
+
+        Console.WriteLine("Nearest FROM stops:");
+
+        foreach (var stop in fromStops)
         {
-            coordinates = new[]
-            {
-            new[]
-            {
-                request.FromLongitude,
-                request.FromLatitude
-            },
-            new[]
-            {
-                request.ToLongitude,
-                request.ToLatitude
-            }
-        },
-
-            // VIGTIGT:
-            // Bed OpenRouteService om GeoJSON-geometri
-            options = new
-            {
-                avoid_features = new string[] { }
-            }
-        };
-
-        var json = JsonSerializer.Serialize(body);
-
-        var content = new StringContent(
-            json,
-            Encoding.UTF8,
-            "application/json"
-        );
-
-        _httpClient.DefaultRequestHeaders.Clear();
-
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
-            "Authorization",
-            apiKey
-        );
-
-        // OpenRouteService GeoJSON endpoint
-        // OBS: geometrien kommer IKKE som GeoJSON hvis man bruger
-        // "?geometry_format=geojson" på det almindelige endpoint.
-        // Man skal bruge det dedikerede "/geojson"-endpoint i stedet.
-        var url =
-            $"https://api.openrouteservice.org/v2/directions/{request.Profile}/geojson";
-
-        var orsResponse = await _httpClient.PostAsync(
-            url,
-            content
-        );
-
-        var responseJson =
-            await orsResponse.Content.ReadAsStringAsync();
-
-        // Hvis OpenRouteService giver fejl, så vis den rigtige fejl
-        if (!orsResponse.IsSuccessStatusCode)
-        {
-            throw new Exception(
-                $"OpenRouteService error: {responseJson}"
-            );
+            Console.WriteLine(
+                $"{stop.StopId} - {stop.Name}");
         }
 
-        using var document =
-            JsonDocument.Parse(responseJson);
+        Console.WriteLine("Nearest TO stops:");
 
-        var root = document.RootElement;
-
-        // GeoJSON-endpointet returnerer en FeatureCollection,
-        // så ruten ligger i "features", ikke i "routes"
-        var feature = root
-            .GetProperty("features")[0];
-
-        var properties = feature
-            .GetProperty("properties");
-
-        var summary = properties
-            .GetProperty("summary");
-
-        var distance =
-            summary
-                .GetProperty("distance")
-                .GetDouble();
-
-        var duration =
-            summary
-                .GetProperty("duration")
-                .GetDouble();
-
-        // GeoJSON geometry
-        var geometry =
-            feature.GetProperty("geometry");
-
-        var coordinates =
-            geometry.GetProperty("coordinates");
-
-        var routeGeometry =
-            new List<List<double>>();
-
-        foreach (var coordinate in coordinates.EnumerateArray())
+        foreach (var stop in toStops)
         {
-            var longitude =
-                coordinate[0].GetDouble();
+            Console.WriteLine(
+                $"{stop.StopId} - {stop.Name}");
+        }
 
-            var latitude =
-                coordinate[1].GetDouble();
+        // Første version:
+        // Forsøg at finde en direkte busforbindelse.
+        foreach (var fromStop in fromStops)
+        {
+            foreach (var toStop in toStops)
+            {
+                var route = FindDirectRoute(
+                    fromStop,
+                    toStop,
+                    now);
 
-            routeGeometry.Add(
-                new List<double>
+                if (route == null)
+                    continue;
+
+                Console.WriteLine(
+                    $"DIRECT ROUTE FOUND: " +
+                    $"{route.Line} " +
+                    $"{route.FromStop} -> " +
+                    $"{route.ToStop}");
+
+                return new RouteResponseDto
                 {
-                longitude,
-                latitude
-                }
-            );
+                    Duration = route.DurationMinutes * 60,
+
+                    Legs = new List<RouteLegDto>
+                    {
+                        route
+                    }
+                };
+            }
         }
 
-        return new RouteResponseDto
+        Console.WriteLine(
+            "No direct route found.");
+
+        return new RouteResponseDto();
+    }
+
+
+    // ---------------------------------------------------------
+    // FIND NEAREST STOPS
+    // ---------------------------------------------------------
+
+    private List<BusStop> GetNearestStops(
+        double latitude,
+        double longitude,
+        int count)
+    {
+        return _gtfsService.Stops
+            .OrderBy(stop =>
+                GetDistance(
+                    latitude,
+                    longitude,
+                    stop.Latitude,
+                    stop.Longitude))
+            .Take(count)
+            .ToList();
+    }
+
+
+    // ---------------------------------------------------------
+    // FIND DIRECT BUS ROUTE
+    // ---------------------------------------------------------
+
+    private RouteLegDto? FindDirectRoute(
+        BusStop fromStop,
+        BusStop toStop,
+        TimeSpan earliestDeparture)
+    {
+        // Find alle afgange fra start-stoppestedet
+        // efter det aktuelle tidspunkt.
+        var departures = _gtfsService.StopTimes
+            .Where(st =>
+                st.StopId == fromStop.StopId &&
+                st.DepartureTime >= earliestDeparture)
+            .OrderBy(st => st.DepartureTime)
+            .ToList();
+
+        foreach (var departure in departures)
         {
-            Distance = distance,
-            Duration = duration,
-            Geometry = routeGeometry
-        };
+            // Find samme trip ved destinationen.
+            //
+            // StopSequence er vigtigt:
+            // destinationen skal komme EFTER start-stoppet.
+            var arrival = _gtfsService.StopTimes
+                .Where(st =>
+                    st.TripId == departure.TripId &&
+                    st.StopId == toStop.StopId &&
+                    st.StopSequence > departure.StopSequence)
+                .OrderBy(st => st.StopSequence)
+                .FirstOrDefault();
+
+            if (arrival == null)
+                continue;
+
+
+            // Find trip
+            var trip = _gtfsService.Trips
+                .FirstOrDefault(t =>
+                    t.TripId == departure.TripId);
+
+            if (trip == null)
+                continue;
+
+
+            // Find route
+            var route = _gtfsService.Routes
+                .FirstOrDefault(r =>
+                    r.RouteId == trip.RouteId);
+
+            if (route == null)
+                continue;
+
+
+            var duration =
+                arrival.ArrivalTime -
+                departure.DepartureTime;
+
+
+            return new RouteLegDto
+            {
+                Line = route.ShortName,
+
+                Destination = trip.HeadSign,
+
+                FromStop = fromStop.Name,
+
+                ToStop = toStop.Name,
+
+                DepartureTime =
+                    departure.DepartureTime,
+
+                ArrivalTime =
+                    arrival.ArrivalTime,
+
+                DurationMinutes =
+                    (int)duration.TotalMinutes
+            };
+        }
+
+        return null;
+    }
+
+
+    // ---------------------------------------------------------
+    // HAVERSINE DISTANCE
+    // ---------------------------------------------------------
+
+    private static double GetDistance(
+        double lat1,
+        double lon1,
+        double lat2,
+        double lon2)
+    {
+        const double R = 6371000;
+
+        var dLat =
+            DegreesToRadians(lat2 - lat1);
+
+        var dLon =
+            DegreesToRadians(lon2 - lon1);
+
+        var a =
+            Math.Sin(dLat / 2) *
+            Math.Sin(dLat / 2)
+            +
+            Math.Cos(
+                DegreesToRadians(lat1))
+            *
+            Math.Cos(
+                DegreesToRadians(lat2))
+            *
+            Math.Sin(dLon / 2)
+            *
+            Math.Sin(dLon / 2);
+
+        var c =
+            2 *
+            Math.Atan2(
+                Math.Sqrt(a),
+                Math.Sqrt(1 - a));
+
+        return R * c;
+    }
+
+
+    private static double DegreesToRadians(
+        double degrees)
+    {
+        return degrees * Math.PI / 180;
     }
 }

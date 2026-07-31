@@ -8,6 +8,14 @@ export interface NearbyStop {
     distance: number;
 }
 
+export interface BusDeparture {
+    line: string;
+    destination: string;
+    departureTime: string;
+    minutesUntilDeparture: number;
+}
+
+
 export async function getNearbyStops(
     latitude: number,
     longitude: number
@@ -27,6 +35,22 @@ export async function getNearbyStops(
 
     if (!response.ok)
         throw new Error("Could not fetch nearby stops.");
+
+    return await response.json();
+}
+
+export async function getDepartures(
+    stopId: string,
+    count: number = 5
+): Promise<BusDeparture[]> {
+
+    const response = await fetch(
+        `${API_URL}/${stopId}/departures?count=${count}`
+    );
+
+    if (!response.ok) {
+        throw new Error("Could not fetch departures.");
+    }
 
     return await response.json();
 }

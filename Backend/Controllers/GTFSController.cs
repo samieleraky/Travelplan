@@ -15,7 +15,8 @@ public class GTFSController : ControllerBase
         _gtfsService = gtfsService;
     }
 
-    // POST api/gtfs/nearby to get nearby stops based on latitude, longitude, and count
+    // POST api/gtfs/nearby
+    // Gets the nearest bus stops based on latitude and longitude
     [HttpPost("nearby")]
     public IActionResult GetNearbyStops(NearbyStopsRequest request)
     {
@@ -38,7 +39,30 @@ public class GTFSController : ControllerBase
 
         return Ok(stops);
     }
-    //formular which calculates the distance between two points on the Earth using the Haversine formula
+
+    // GET api/gtfs/{stopId}/departures
+    // Gets the next departures from a specific bus stop
+    [HttpGet("{stopId}/departures")]
+    public IActionResult GetDepartures(
+        string stopId,
+        [FromQuery] int count = 5)
+    {
+        var departures =
+            _gtfsService.GetNextDepartures(stopId, count);
+
+        return Ok(departures);
+    }
+
+    [HttpGet("debug/{stopId}")]
+    public IActionResult Debug(string stopId)
+    {
+        _gtfsService.DebugStopDepartures(stopId);
+
+        return Ok();
+    }
+
+    // Calculates the distance between two points
+    // using the Haversine formula
     private static double GetDistance(
         double lat1,
         double lon1,
@@ -57,11 +81,15 @@ public class GTFSController : ControllerBase
             Math.Sin(dLon / 2) *
             Math.Sin(dLon / 2);
 
-        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        var c =
+            2 * Math.Atan2(
+                Math.Sqrt(a),
+                Math.Sqrt(1 - a));
 
         return R * c;
     }
-    //helper method to convert degrees to radians
+
+    // Converts degrees to radians
     private static double DegreesToRadians(double degrees)
     {
         return degrees * Math.PI / 180;

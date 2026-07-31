@@ -1,0 +1,9 @@
+﻿namespace Backend.Models
+{
+    public class BusTrip
+    {
+        public string RouteId { get; set; } = "";
+        public string TripId { get; set; } = "";
+        public string HeadSign { get; set; } = "";
+    }
+}
