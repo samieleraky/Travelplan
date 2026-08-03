@@ -1,0 +1,104 @@
+/* Selve indholdet i bus-popup'en */
+.bus-popup {
+    width: 250px;
+    max-width: 250px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+/* Overskrift */
+.bus-popup-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+/* Alle afgange */
+.bus-departures {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+/* Én afgang */
+.bus-departure {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    padding: 9px;
+
+    border-radius: 12px;
+    background: #f4f4f4;
+
+    overflow: hidden;
+}
+
+/* Busnummer */
+.bus-line {
+    flex: 0 0 55px;
+
+    padding: 8px 5px;
+
+    border-radius: 10px;
+
+    background: #222;
+    color: white;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    text-align: center;
+}
+
+/* Højre side */
+.bus-departure-info {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* Destination */
+.bus-destination {
+    font-size: 14px;
+    font-weight: 500;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    margin-bottom: 4px;
+}
+
+/* Tid + minutter */
+.bus-time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    white-space: nowrap;
+}
+
+.bus-time strong {
+    font-size: 14px;
+}
+
+.bus-time span {
+    color: #777;
+    font-size: 13px;
+}
+
+/* Loading/error */
+.bus-popup-status {
+    font-size: 13px;
+    padding: 5px 0;
+}
+
+.bus-popup-status.error {
+    color: #c62828;
+}

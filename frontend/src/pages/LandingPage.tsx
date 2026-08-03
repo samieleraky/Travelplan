@@ -3,7 +3,9 @@ import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import SearchPanel from "../components/SearchPanel";
 import MapView from "../components/MapView";
-import RouteInfo from "../components/RouteInfo";
+import RouteInfo, {
+  type RouteLeg,
+} from "../components/RouteInfo";
 
 import type { NearbyStop } from "../services/gtfsService";
 
@@ -13,15 +15,19 @@ export interface RouteData {
   distance: number;
   duration: number;
   geometry: [number, number][];
+  legs: RouteLeg[];
 }
 
 export default function LandingPage() {
-  const [route, setRoute] = useState<RouteData | null>(null);
+  const [route, setRoute] =
+    useState<RouteData | null>(null);
 
-  const [nearbyStops, setNearbyStops] = useState<NearbyStop[]>([]);
+  const [nearbyStops, setNearbyStops] =
+    useState<NearbyStop[]>([]);
 
   return (
     <div className="landing-page">
+
       <Sidebar />
 
       <SearchPanel
@@ -38,8 +44,10 @@ export default function LandingPage() {
         <RouteInfo
           distance={route.distance}
           duration={route.duration}
+          legs={route.legs}
         />
       )}
+
     </div>
   );
 }

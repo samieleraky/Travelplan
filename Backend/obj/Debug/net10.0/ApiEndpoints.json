@@ -38,6 +38,22 @@
   },
   {
     "ContainingType": "Backend.Controllers.GTFSController",
+    "Method": "DebugTransferRoute",
+    "RelativePath": "api/GTFS/debug/transfer-route",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "Backend.DTOs.RouteRequestDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Backend.Controllers.GTFSController",
     "Method": "GetNearbyStops",
     "RelativePath": "api/GTFS/nearby",
     "HttpMethod": "POST",

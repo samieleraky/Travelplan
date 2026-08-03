@@ -4,6 +4,8 @@ import {
     type BusDeparture,
 } from "../services/gtfsService";
 
+import "../styles/BusStopPopup.css";
+
 type BusStopPopupProps = {
     stopId: string;
 };
@@ -50,35 +52,71 @@ export default function BusStopPopup({
     }, [stopId]);
 
     if (loading) {
-        return <div>Loading departures...</div>;
+        return (
+            <div className="bus-popup-status">
+                Loading departures...
+            </div>
+        );
     }
 
     if (error) {
-        return <div>Could not load departures.</div>;
+        return (
+            <div className="bus-popup-status error">
+                Could not load departures.
+            </div>
+        );
     }
 
     if (departures.length === 0) {
-        return <div>No upcoming departures.</div>;
+        return (
+            <div className="bus-popup-status">
+                No upcoming departures.
+            </div>
+        );
     }
 
     return (
-        <div>
-            <strong>Departures</strong>
+        <div className="bus-popup">
 
-            {departures.map((departure, index) => (
-                <div key={index}>
-                    <strong>
-                        {departure.line}
-                    </strong>{" "}
-                    → {departure.destination}
+            <div className="bus-popup-title">
+                Departures
+            </div>
 
-                    <br />
+            <div className="bus-departures">
 
-                    {departure.departureTime}
-                    {" "}
-                    ({departure.minutesUntilDeparture} min)
-                </div>
-            ))}
+                {departures.map((departure, index) => (
+                    <div
+                        className="bus-departure"
+                        key={`${departure.line}-${departure.departureTime}-${index}`}
+                    >
+
+                        <div className="bus-line">
+                            {departure.line}
+                        </div>
+
+                        <div className="bus-departure-info">
+
+                            <div className="bus-destination">
+                                {departure.destination}
+                            </div>
+
+                            <div className="bus-time">
+                                <strong>
+                                    {departure.departureTime}
+                                </strong>
+
+                                <span>
+                                    {departure.minutesUntilDeparture} min
+                                </span>
+                            </div>
+
+                        </div>
+
+                    </div>
+                ))}
+
+            </div>
+
         </div>
     );
 }

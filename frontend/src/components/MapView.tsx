@@ -8,9 +8,7 @@ import {
 } from "react-leaflet";
 
 import { useEffect } from "react";
-
 import type { NearbyStop } from "../services/gtfsService";
-
 import BusStopPopup from "./BusStopPopup";
 
 import "../styles/MapView.css";
@@ -20,18 +18,20 @@ type MapViewProps = {
   nearbyStops: NearbyStop[];
 };
 
-type RouteMapProps = {
+function RouteMap({
+  routeCoordinates,
+}: {
   routeCoordinates: [number, number][];
-};
-
-function RouteMap({ routeCoordinates }: RouteMapProps) {
+}) {
   const map = useMap();
 
   useEffect(() => {
-    if (routeCoordinates.length === 0) return;
+    if (routeCoordinates.length < 2) {
+      return;
+    }
 
     map.fitBounds(routeCoordinates, {
-      padding: [50, 50],
+      padding: [80, 80],
     });
   }, [routeCoordinates, map]);
 
@@ -43,11 +43,19 @@ export default function MapView({
   nearbyStops,
 }: MapViewProps) {
 
-  // OpenRouteService sender [lng, lat]
-  // Leaflet bruger [lat, lng]
+  /*
+   * OpenRouteService:
+   * [longitude, latitude]
+   *
+   * Leaflet:
+   * [latitude, longitude]
+   */
 
   const routeCoordinates: [number, number][] =
-    geometry.map(([lng, lat]) => [lat, lng]);
+    geometry.map(([longitude, latitude]) => [
+      latitude,
+      longitude,
+    ]);
 
   return (
     <div className="map-wrapper">
@@ -68,23 +76,27 @@ export default function MapView({
           routeCoordinates={routeCoordinates}
         />
 
-        {/* ROUTE */}
-        {routeCoordinates.length > 0 && (
+        {/* =========================
+            ROUTE
+        ========================= */}
+
+        {routeCoordinates.length >= 2 && (
           <>
             <Polyline
               positions={routeCoordinates}
+              pathOptions={{
+                weight: 6,
+              }}
             />
 
-            {/* START */}
             <Marker
               position={routeCoordinates[0]}
             >
               <Popup>
-                Start
+                <strong>Start</strong>
               </Popup>
             </Marker>
 
-            {/* DESTINATION */}
             <Marker
               position={
                 routeCoordinates[
@@ -93,13 +105,16 @@ export default function MapView({
               }
             >
               <Popup>
-                Destination
+                <strong>Destination</strong>
               </Popup>
             </Marker>
           </>
         )}
 
-        {/* NEARBY BUS STOPS */}
+        {/* =========================
+            NEARBY BUS STOPS
+        ========================= */}
+
         {nearbyStops.map((stop) => (
           <Marker
             key={stop.stopId}
@@ -108,22 +123,13 @@ export default function MapView({
               stop.longitude,
             ]}
           >
-            <Popup>
-
-              <strong>
-                {stop.name}
-              </strong>
-
-              <br />
-
-              {Math.round(stop.distance)} m
-
-              <hr />
-
+            <Popup
+              maxWidth={380}
+              minWidth={320}
+            >
               <BusStopPopup
                 stopId={stop.stopId}
               />
-
             </Popup>
           </Marker>
         ))}

@@ -89,6 +89,37 @@
         }
       }
     },
+    "/api/GTFS/debug/transfer-route": {
+      "post": {
+        "tags": [
+          "GTFS"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Places/search": {
       "get": {
         "tags": [
@@ -188,6 +219,10 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          },
+          "maxRadiusMeters": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

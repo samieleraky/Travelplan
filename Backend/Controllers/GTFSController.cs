@@ -10,31 +10,37 @@ public class GTFSController : ControllerBase
 {
     private readonly GTFSService _gtfsService;
 
+    // Standard søgeradius i meter, hvis intet andet angives
+    private const double DefaultRadiusMeters = 1000;
+
     public GTFSController(GTFSService gtfsService)
     {
         _gtfsService = gtfsService;
     }
 
     // POST api/gtfs/nearby
-    // Gets the nearest bus stops based on latitude and longitude
+    // Gets the nearest bus stops based on latitude and longitude, inden for en radius
     [HttpPost("nearby")]
     public IActionResult GetNearbyStops(NearbyStopsRequest request)
     {
-        var stops = _gtfsService.Stops
+        var radius = request.MaxRadiusMeters > 0
+            ? request.MaxRadiusMeters
+            : DefaultRadiusMeters;
+
+        var stops = _gtfsService
+            .GetNearbyStops(request.Latitude, request.Longitude, request.Count, radius)
             .Select(stop => new NearbyStopDto
             {
                 StopId = stop.StopId,
                 Name = stop.Name,
                 Latitude = stop.Latitude,
                 Longitude = stop.Longitude,
-                Distance = GetDistance(
+                Distance = GTFSService.GetDistance(
                     request.Latitude,
                     request.Longitude,
                     stop.Latitude,
                     stop.Longitude)
             })
-            .OrderBy(x => x.Distance)
-            .Take(request.Count)
             .ToList();
 
         return Ok(stops);
@@ -61,37 +67,57 @@ public class GTFSController : ControllerBase
         return Ok();
     }
 
-    // Calculates the distance between two points
-    // using the Haversine formula
-    private static double GetDistance(
-        double lat1,
-        double lon1,
-        double lat2,
-        double lon2)
+    [HttpPost("debug/transfer-route")]
+    public IActionResult DebugTransferRoute(
+        [FromBody] RouteRequestDto request)
     {
-        const double R = 6371000;
+        var radius = DefaultRadiusMeters;
 
-        var dLat = DegreesToRadians(lat2 - lat1);
-        var dLon = DegreesToRadians(lon2 - lon1);
+        var fromStopIds = _gtfsService
+            .GetNearbyStops(request.FromLatitude, request.FromLongitude, 5, radius)
+            .Select(x => x.StopId)
+            .ToList();
 
-        var a =
-            Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
-            Math.Cos(DegreesToRadians(lat1)) *
-            Math.Cos(DegreesToRadians(lat2)) *
-            Math.Sin(dLon / 2) *
-            Math.Sin(dLon / 2);
+        var toStopIds = _gtfsService
+            .GetNearbyStops(request.ToLatitude, request.ToLongitude, 5, radius)
+            .Select(x => x.StopId)
+            .ToList();
 
-        var c =
-            2 * Math.Atan2(
-                Math.Sqrt(a),
-                Math.Sqrt(1 - a));
+        Console.WriteLine("STARTING FindOneTransferConnections...");
 
-        return R * c;
-    }
+        var routes = _gtfsService.FindOneTransferConnections(
+            fromStopIds,
+            toStopIds);
 
-    // Converts degrees to radians
-    private static double DegreesToRadians(double degrees)
-    {
-        return degrees * Math.PI / 180;
+        Console.WriteLine(
+            $"FindOneTransferConnections finished. Found: {routes.Count}");
+
+        var result = routes
+            .Take(10)
+            .Select(x => new
+            {
+                FirstBus = new
+                {
+                    Line = x.FirstRoute.ShortName,
+                    Destination = x.FirstTrip.HeadSign,
+                    FromStop = x.FirstFromStop.StopId,
+                    FromStopTime = x.FirstFromStop.DepartureTime,
+                    TransferStop = x.TransferFromStop.StopId,
+                    ArrivalAtTransfer = x.TransferFromStop.ArrivalTime
+                },
+
+                SecondBus = new
+                {
+                    Line = x.SecondRoute.ShortName,
+                    Destination = x.SecondTrip.HeadSign,
+                    TransferStop = x.TransferToStop.StopId,
+                    DepartureFromTransfer = x.TransferToStop.DepartureTime,
+                    ToStop = x.FinalToStop.StopId,
+                    ArrivalAtDestination = x.FinalToStop.ArrivalTime
+                }
+            })
+            .ToList();
+
+        return Ok(result);
     }
 }

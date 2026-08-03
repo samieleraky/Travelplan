@@ -16,233 +16,168 @@ public class RouteService : IRouteService
     public async Task<RouteResponseDto> GetRouteAsync(
         RouteRequestDto request)
     {
-        var now = DateTime.Now.TimeOfDay;
+        // ---------------------------------------------------------
+        // FIND GANGBARE STOPPESTEDER
+        // ---------------------------------------------------------
 
-        // Find de 5 stoppesteder, der ligger tættest
-        // på start og destination.
-        var fromStops = GetNearestStops(
-            request.FromLatitude,
-            request.FromLongitude,
-            5);
+        var fromStops = _gtfsService
+            .GetWalkableStops(request.FromLatitude, request.FromLongitude, 800, 5)
+            .Select(x => x.Stop)
+            .ToList();
 
-        var toStops = GetNearestStops(
-            request.ToLatitude,
-            request.ToLongitude,
-            5);
+        var toStops = _gtfsService
+            .GetWalkableStops(request.ToLatitude, request.ToLongitude, 800, 5)
+            .Select(x => x.Stop)
+            .ToList();
 
         Console.WriteLine("----- ROUTE SEARCH -----");
-
-        Console.WriteLine(
-            $"From: {request.FromLatitude}, {request.FromLongitude}");
-
-        Console.WriteLine(
-            $"To: {request.ToLatitude}, {request.ToLongitude}");
+        Console.WriteLine($"From: {request.FromLatitude}, {request.FromLongitude}");
+        Console.WriteLine($"To: {request.ToLatitude}, {request.ToLongitude}");
 
         Console.WriteLine("Nearest FROM stops:");
-
         foreach (var stop in fromStops)
-        {
-            Console.WriteLine(
-                $"{stop.StopId} - {stop.Name}");
-        }
+            Console.WriteLine($"{stop.StopId} - {stop.Name}");
 
         Console.WriteLine("Nearest TO stops:");
-
         foreach (var stop in toStops)
+            Console.WriteLine($"{stop.StopId} - {stop.Name}");
+
+        // ---------------------------------------------------------
+        // FIND REJSE (0, 1 eller 2 skift — via RAPTOR-lignende søgning)
+        // ---------------------------------------------------------
+        //
+        // FindConnections erstatter de tidligere to separate spor
+        // (direkte rute + ét-skift-søgning). Den finder allerede
+        // direkte forbindelser i runde 0, så vi behøver ikke længere
+        // en separat FindDirectRoute-metode.
+        //
+        // ---------------------------------------------------------
+
+        var fromStopIds = fromStops.Select(x => x.StopId).ToList();
+        var toStopIds = toStops.Select(x => x.StopId).ToList();
+
+        var journeys = _gtfsService.FindConnections(
+            fromStopIds,
+            toStopIds,
+            maxTransfers: 2);
+
+        if (journeys.Count == 0)
         {
-            Console.WriteLine(
-                $"{stop.StopId} - {stop.Name}");
+            Console.WriteLine("No journeys found.");
+            return new RouteResponseDto();
         }
 
-        // Første version:
-        // Forsøg at finde en direkte busforbindelse.
-        foreach (var fromStop in fromStops)
-        {
-            foreach (var toStop in toStops)
-            {
-                var route = FindDirectRoute(
-                    fromStop,
-                    toStop,
-                    now);
-
-                if (route == null)
-                    continue;
-
-                Console.WriteLine(
-                    $"DIRECT ROUTE FOUND: " +
-                    $"{route.Line} " +
-                    $"{route.FromStop} -> " +
-                    $"{route.ToStop}");
-
-                return new RouteResponseDto
-                {
-                    Duration = route.DurationMinutes * 60,
-
-                    Legs = new List<RouteLegDto>
-                    {
-                        route
-                    }
-                };
-            }
-        }
+        var bestJourney = journeys.First();
 
         Console.WriteLine(
-            "No direct route found.");
+            $"JOURNEY FOUND: {bestJourney.Legs.Count} leg(s), " +
+            $"{bestJourney.TransferCount} transfer(s), " +
+            $"departure {bestJourney.DepartureTime}, arrival {bestJourney.ArrivalTime}");
 
-        return new RouteResponseDto();
-    }
+        // ---------------------------------------------------------
+        // BYG DTO'ER (legs + geometri)
+        // ---------------------------------------------------------
 
-
-    // ---------------------------------------------------------
-    // FIND NEAREST STOPS
-    // ---------------------------------------------------------
-
-    private List<BusStop> GetNearestStops(
-        double latitude,
-        double longitude,
-        int count)
-    {
-        return _gtfsService.Stops
-            .OrderBy(stop =>
-                GetDistance(
-                    latitude,
-                    longitude,
-                    stop.Latitude,
-                    stop.Longitude))
-            .Take(count)
-            .ToList();
-    }
-
-
-    // ---------------------------------------------------------
-    // FIND DIRECT BUS ROUTE
-    // ---------------------------------------------------------
-
-    private RouteLegDto? FindDirectRoute(
-        BusStop fromStop,
-        BusStop toStop,
-        TimeSpan earliestDeparture)
-    {
-        // Find alle afgange fra start-stoppestedet
-        // efter det aktuelle tidspunkt.
-        var departures = _gtfsService.StopTimes
-            .Where(st =>
-                st.StopId == fromStop.StopId &&
-                st.DepartureTime >= earliestDeparture)
-            .OrderBy(st => st.DepartureTime)
+        var legs = bestJourney.Legs
+            .Select(BuildLegDto)
             .ToList();
 
-        foreach (var departure in departures)
+        var combinedGeometry = legs
+            .SelectMany(l => l.Geometry)
+            .ToList();
+
+        return new RouteResponseDto
         {
-            // Find samme trip ved destinationen.
-            //
-            // StopSequence er vigtigt:
-            // destinationen skal komme EFTER start-stoppet.
-            var arrival = _gtfsService.StopTimes
-                .Where(st =>
-                    st.TripId == departure.TripId &&
-                    st.StopId == toStop.StopId &&
-                    st.StopSequence > departure.StopSequence)
-                .OrderBy(st => st.StopSequence)
-                .FirstOrDefault();
-
-            if (arrival == null)
-                continue;
+            Distance = CalculateGeometryDistance(combinedGeometry),
+            Duration = (bestJourney.ArrivalTime - bestJourney.DepartureTime).TotalSeconds,
+            Geometry = combinedGeometry,
+            Legs = legs
+        };
+    }
 
 
-            // Find trip
-            var trip = _gtfsService.Trips
-                .FirstOrDefault(t =>
-                    t.TripId == departure.TripId);
+    // =============================================================
+    // BYG EN RouteLegDto UD FRA EN JourneyLeg
+    // =============================================================
 
-            if (trip == null)
-                continue;
+    private RouteLegDto BuildLegDto(JourneyLeg leg)
+    {
+        var fromStopName = _gtfsService.GetStopById(leg.FromStop.StopId)?.Name ?? leg.FromStop.StopId;
+        var toStopName = _gtfsService.GetStopById(leg.ToStop.StopId)?.Name ?? leg.ToStop.StopId;
+
+        return new RouteLegDto
+        {
+            Line = leg.Route.ShortName,
+            Destination = leg.Trip.HeadSign,
+
+            FromStop = fromStopName,
+            ToStop = toStopName,
+
+            DepartureTime = leg.FromStop.DepartureTime,
+            ArrivalTime = leg.ToStop.ArrivalTime,
+
+            DurationMinutes = Math.Max(
+                0,
+                (int)(leg.ToStop.ArrivalTime - leg.FromStop.DepartureTime).TotalMinutes),
+
+            Geometry = BuildGeometryForTripSegment(
+                leg.Trip.TripId,
+                leg.FromStop.StopSequence,
+                leg.ToStop.StopSequence)
+        };
+    }
 
 
-            // Find route
-            var route = _gtfsService.Routes
-                .FirstOrDefault(r =>
-                    r.RouteId == trip.RouteId);
+    // =============================================================
+    // GEOMETRI-HJÆLPERE
+    // =============================================================
 
-            if (route == null)
-                continue;
+    // Summerer luftlinjeafstanden mellem hvert på-hinanden-følgende
+    // koordinatpar i en geometri-liste. Bruges til at give et samlet
+    // distance-tal, når geometrien allerede er bygget af stop-koordinater.
+    private static double CalculateGeometryDistance(List<List<double>> geometry)
+    {
+        double total = 0;
 
+        for (int i = 0; i < geometry.Count - 1; i++)
+        {
+            var (lon1, lat1) = (geometry[i][0], geometry[i][1]);
+            var (lon2, lat2) = (geometry[i + 1][0], geometry[i + 1][1]);
 
-            var duration =
-                arrival.ArrivalTime -
-                departure.DepartureTime;
-
-
-            return new RouteLegDto
-            {
-                Line = route.ShortName,
-
-                Destination = trip.HeadSign,
-
-                FromStop = fromStop.Name,
-
-                ToStop = toStop.Name,
-
-                DepartureTime =
-                    departure.DepartureTime,
-
-                ArrivalTime =
-                    arrival.ArrivalTime,
-
-                DurationMinutes =
-                    (int)duration.TotalMinutes
-            };
+            total += GTFSService.GetDistance(lat1, lon1, lat2, lon2);
         }
 
-        return null;
+        return total;
     }
 
-
-    // ---------------------------------------------------------
-    // HAVERSINE DISTANCE
-    // ---------------------------------------------------------
-
-    private static double GetDistance(
-        double lat1,
-        double lon1,
-        double lat2,
-        double lon2)
+    // Bygger en liste af [longitude, latitude]-koordinater for stoppene
+    // mellem (og inkl.) fromSequence og toSequence på en given trip.
+    private List<List<double>> BuildGeometryForTripSegment(
+        string tripId,
+        int fromSequence,
+        int toSequence)
     {
-        const double R = 6371000;
+        var tripStops = _gtfsService.GetStopTimesForTrip(tripId);
 
-        var dLat =
-            DegreesToRadians(lat2 - lat1);
+        var pathStops = tripStops
+            .Where(ts => ts.StopSequence >= fromSequence && ts.StopSequence <= toSequence)
+            .OrderBy(ts => ts.StopSequence)
+            .ToList();
 
-        var dLon =
-            DegreesToRadians(lon2 - lon1);
+        var geometry = new List<List<double>>();
 
-        var a =
-            Math.Sin(dLat / 2) *
-            Math.Sin(dLat / 2)
-            +
-            Math.Cos(
-                DegreesToRadians(lat1))
-            *
-            Math.Cos(
-                DegreesToRadians(lat2))
-            *
-            Math.Sin(dLon / 2)
-            *
-            Math.Sin(dLon / 2);
+        foreach (var stopTime in pathStops)
+        {
+            var stop = _gtfsService.GetStopById(stopTime.StopId);
 
-        var c =
-            2 *
-            Math.Atan2(
-                Math.Sqrt(a),
-                Math.Sqrt(1 - a));
+            if (stop == null)
+                continue;
 
-        return R * c;
-    }
+            // [longitude, latitude] — samme konvention som OpenRouteService,
+            // som MapView.tsx allerede forventer
+            geometry.Add(new List<double> { stop.Longitude, stop.Latitude });
+        }
 
-
-    private static double DegreesToRadians(
-        double degrees)
-    {
-        return degrees * Math.PI / 180;
+        return geometry;
     }
 }
