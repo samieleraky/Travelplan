@@ -245,6 +245,11 @@
           "toLongitude": {
             "type": "number",
             "format": "double"
+          },
+          "departureTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false

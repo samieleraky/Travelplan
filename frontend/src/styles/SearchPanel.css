@@ -202,3 +202,64 @@
   background: #2F6BFF;
   color: white;
 }
+
+.departure-section {
+  position: relative;
+}
+
+.departure-picker {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+
+  background: white;
+  border-radius: 14px;
+  padding: 16px;
+
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.departure-picker-options {
+  display: flex;
+  gap: 8px;
+}
+
+.departure-option {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #f1f2f6;
+  color: #555;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.departure-option.active {
+  background: #2F6BFF;
+  color: white;
+}
+
+.departure-datetime-input {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.departure-confirm-button {
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #2F6BFF;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}

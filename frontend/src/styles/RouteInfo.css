@@ -40,3 +40,112 @@
 .route-info-item strong {
   font-size: 16px;
 }
+
+.trip-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.trip-option-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  text-align: left;
+  background: white;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 12px 16px;
+
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: border-color 0.2s ease;
+}
+
+.trip-option-card:hover {
+  border-color: #cfd6ff;
+}
+
+.trip-option-card.selected {
+  border-color: #2F6BFF;
+}
+
+.trip-option-times {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.trip-option-times strong {
+  font-size: 15px;
+  color: #081B37;
+}
+
+.trip-option-times span {
+  font-size: 13px;
+  color: #777;
+}
+
+.trip-option-legs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.trip-option-leg {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trip-option-arrow {
+  font-size: 10px;
+  color: #aaa;
+  margin: 0 2px;
+}
+
+.trip-option-line-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  background: #2F6BFF;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.trip-option-transfers {
+  font-size: 12px;
+  color: #999;
+}
+
+*/ Gå ben css i routeInfo*/
+.trip-option-walk-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  background: #e8ebf5;
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.route-leg-walk .route-leg-icon {
+  background: #e8ebf5;
+  color: #555;
+}
+
+.route-leg-walk .route-line {
+  color: #555;
+}

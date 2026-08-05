@@ -37,6 +37,11 @@ namespace Backend.Services
         private readonly Dictionary<string, List<TripStop>> _stopTimesByStop =
             new Dictionary<string, List<TripStop>>();
 
+        private readonly Dictionary<string, int> _routeCountByTerminalStop =
+    new Dictionary<string, int>();
+
+        public Dictionary<string, List<(double Lat, double Lon)>> Shapes { get; } =
+    new Dictionary<string, List<(double Lat, double Lon)>>();
 
         private class SearchLimits
         {
@@ -78,10 +83,51 @@ namespace Backend.Services
                 $"GTFS loaded: {Stops.Count} stops, {Routes.Count} routes, " +
                 $"{Trips.Count} trips, {StopTimes.Count} stop times.");
 
+            BuildHubIndex();
+
             RunStartupDiagnostics();
         }
 
+        
 
+        // =========================================================
+        // STRUKTUREL HUB-DETEKTION
+        // =========================================================
+        //
+        // I stedet for at kende navnemønstre på forhånd (INTERCAMBIADOR,
+        // AEROPUERTO, EMP. ...), finder vi knudepunkter STRUKTURELT: et stop,
+        // der er endestation for mange forskellige linjer, er strukturelt
+        // et vigtigt knudepunkt — uanset hvad det hedder. Det gør kandidat-
+        // udvælgelsen robust overfor navnekonventioner, vi endnu ikke kender.
+        //
+        // =========================================================
+
+        private void BuildHubIndex()
+        {
+            var routesPerStop = new Dictionary<string, HashSet<string>>();
+
+            foreach (var trip in Trips)
+            {
+                if (!_stopTimesByTrip.TryGetValue(trip.TripId, out var stops) || stops.Count == 0)
+                    continue;
+
+                var terminalStopId = stops.Last().StopId;
+
+                if (!routesPerStop.TryGetValue(terminalStopId, out var routeSet))
+                {
+                    routeSet = new HashSet<string>();
+                    routesPerStop[terminalStopId] = routeSet;
+                }
+
+                routeSet.Add(trip.RouteId);
+            }
+
+            foreach (var (stopId, routeSet) in routesPerStop)
+                _routeCountByTerminalStop[stopId] = routeSet.Count;
+
+            var hubCount = _routeCountByTerminalStop.Count(kv => kv.Value >= 3);
+            Console.WriteLine($"Hub index built: {_routeCountByTerminalStop.Count} terminal stops, {hubCount} qualify as hubs (>=3 routes).");
+        }
         // =========================================================
         // STARTUP DIAGNOSTICS
         // =========================================================
@@ -151,8 +197,48 @@ namespace Backend.Services
 
             Console.WriteLine("--- END DIAGNOSTICS ---");
         }
+        // ========================================================= Load SHapes // =========================================================
+        private void LoadShapes()
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "GTFS", "shapes.txt");
+            if (!File.Exists(path)) return;
 
+            var lines = File.ReadAllLines(path);
+            if (lines.Length == 0) return;
 
+            var map = ReadHeader(lines[0]);
+
+            var rawPoints = new Dictionary<string, List<(int Seq, double Lat, double Lon)>>();
+
+            foreach (var line in lines.Skip(1))
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                var cols = ParseCsvLine(line);
+
+                var shapeId = Get(cols, map, "shape_id");
+                var lat = double.Parse(Get(cols, map, "shape_pt_lat", "0"), CultureInfo.InvariantCulture);
+                var lon = double.Parse(Get(cols, map, "shape_pt_lon", "0"), CultureInfo.InvariantCulture);
+                var seq = int.Parse(Get(cols, map, "shape_pt_sequence", "0"));
+
+                if (!rawPoints.TryGetValue(shapeId, out var list))
+                {
+                    list = new List<(int, double, double)>();
+                    rawPoints[shapeId] = list;
+                }
+
+                list.Add((seq, lat, lon));
+            }
+
+            foreach (var (shapeId, points) in rawPoints)
+            {
+                Shapes[shapeId] = points
+                    .OrderBy(p => p.Seq)
+                    .Select(p => (p.Lat, p.Lon))
+                    .ToList();
+            }
+
+            Console.WriteLine($"Shapes loaded: {Shapes.Count} shapes.");
+        }
         // =========================================================
         // NEXT DEPARTURES
         // =========================================================
@@ -433,47 +519,80 @@ namespace Backend.Services
         }
 
         // Finder rejser med op til maxTransfers skift, via runde-for-runde
-        // ekspansion (a la RAPTOR). Holder kun den hurtigste kendte ankomst
-        // pr. stop, så søgningen ikke eksploderer med mange runder.
+        // ekspansion (a la RAPTOR). Bruger et generøst tidsvindue OG et
+        // højt loft på antal afgange for den FØRSTE afgang (runde 0) —
+        // fordi et travlt knudepunkt (som en lufthavnsterminal) kan have
+        // så mange linjer, at en lavfrekvent men reelt bedre linje ellers
+        // bliver skubbet ud af et lavt top-N loft. Senere runder (skift)
+        // bruger et strammere vindue og loft, da for mange skiftemuligheder
+        // sjældent ændrer den endelige bedste rute.
         public List<Journey> FindConnections(
-            List<string> fromStopIds,
-            List<string> toStopIds,
-            int maxTransfers = 2,
-            int maxWaitMinutes = 90,
-            int maxDeparturesPerStop = 10)
+    List<string> fromStopIds,
+    List<string> toStopIds,
+    int maxTransfers = 2,
+    int initialWaitMinutes = 360,
+    int transferWaitMinutes = 90,
+    int maxDeparturesPerStop = 10,
+    int maxInitialDeparturesPerStop = 40,
+            DateTime? departureTime = null)
         {
-            var now = DateTime.Now;
+            var now = departureTime ?? DateTime.Now;
             var activeServices = GetActiveServiceIds(now.Date);
             var destinationIds = new HashSet<string>(toStopIds);
 
+            // "Officiel" tilstand — opdateres KUN ved slutningen af hver runde,
+            // aldrig midt i en runde. Det er det, der garanterer at kæderne
+            // altid er kronologisk konsistente.
             var bestArrival = new Dictionary<string, TimeSpan>();
             var bestJourney = new Dictionary<string, Journey>();
 
             var frontier = new Dictionary<string, TimeSpan>();
             foreach (var stopId in fromStopIds)
+            {
                 frontier[stopId] = now.TimeOfDay;
+                bestArrival[stopId] = now.TimeOfDay;
+            }
 
             var completedJourneys = new List<Journey>();
 
+            Console.WriteLine($"[FindConnections] now={now.TimeOfDay}, activeServices={activeServices.Count}");
+
             for (int round = 0; round <= maxTransfers; round++)
             {
-                var nextFrontier = new Dictionary<string, TimeSpan>();
+                var waitWindow = round == 0 ? initialWaitMinutes : transferWaitMinutes;
+                var departureLimit = round == 0 ? maxInitialDeparturesPerStop : maxDeparturesPerStop;
+
+                // Kandidater fundet i DENNE runde. Flettes ikke ind i den
+                // officielle tilstand før hele runden er færdigbehandlet.
+                var roundArrivals = new Dictionary<string, TimeSpan>();
+                var roundJourneys = new Dictionary<string, Journey>();
+
+                int departuresExamined = 0;
+                int stopsWithNoTimetable = 0;
 
                 foreach (var (stopId, arrivalTime) in frontier)
                 {
                     if (!_stopTimesByStop.TryGetValue(stopId, out var stopTimes))
+                    {
+                        stopsWithNoTimetable++;
                         continue;
+                    }
 
                     var departures = stopTimes
                         .Where(st => st.DepartureTime >= arrivalTime)
-                        .Where(st => st.DepartureTime <= arrivalTime + TimeSpan.FromMinutes(maxWaitMinutes))
+                        .Where(st => st.DepartureTime <= arrivalTime + TimeSpan.FromMinutes(waitWindow))
+                        .Where(st =>
+                            _tripsById.TryGetValue(st.TripId, out var t) &&
+                            activeServices.Contains(t.ServiceId))
                         .OrderBy(st => st.DepartureTime)
-                        .Take(maxDeparturesPerStop);
+                        .Take(departureLimit)
+                        .ToList();
+
+                    departuresExamined += departures.Count;
 
                     foreach (var departure in departures)
                     {
                         if (!_tripsById.TryGetValue(departure.TripId, out var trip)) continue;
-                        if (!activeServices.Contains(trip.ServiceId)) continue;
                         if (!_routesById.TryGetValue(trip.RouteId, out var route)) continue;
                         if (!_stopTimesByTrip.TryGetValue(departure.TripId, out var tripStops)) continue;
 
@@ -481,11 +600,17 @@ namespace Backend.Services
 
                         foreach (var arrival in downstream)
                         {
-                            // Spring over, hvis vi allerede har en lige så god eller bedre vej til dette stop
-                            if (bestArrival.TryGetValue(arrival.StopId, out var existing) && existing <= arrival.ArrivalTime)
+                            // Sammenlign mod den OFFICIELLE bestArrival (forrige rundes
+                            // resultat) — og mod hvad DENNE runde selv allerede har fundet
+                            // for dette stop — men ALDRIG brug denne rundes halvfærdige
+                            // fund til at bygge videre på kæder.
+                            if (bestArrival.TryGetValue(arrival.StopId, out var officialExisting) &&
+                                officialExisting <= arrival.ArrivalTime)
                                 continue;
 
-                            bestArrival[arrival.StopId] = arrival.ArrivalTime;
+                            if (roundArrivals.TryGetValue(arrival.StopId, out var roundExisting) &&
+                                roundExisting <= arrival.ArrivalTime)
+                                continue;
 
                             var leg = new JourneyLeg
                             {
@@ -495,12 +620,15 @@ namespace Backend.Services
                                 ToStop = arrival
                             };
 
+                            // VIGTIGT: bygger videre på bestJourney[stopId] SOM DEN VAR
+                            // VED RUNDENS START — garanteret uændret gennem hele runden,
+                            // så kæden altid matcher den arrivalTime, vi filtrerede med.
                             var journeySoFar = bestJourney.TryGetValue(stopId, out var prevJourney)
                                 ? new Journey { Legs = new List<JourneyLeg>(prevJourney.Legs) { leg } }
                                 : new Journey { Legs = new List<JourneyLeg> { leg } };
 
-                            bestJourney[arrival.StopId] = journeySoFar;
-                            nextFrontier[arrival.StopId] = arrival.ArrivalTime;
+                            roundArrivals[arrival.StopId] = arrival.ArrivalTime;
+                            roundJourneys[arrival.StopId] = journeySoFar;
 
                             if (destinationIds.Contains(arrival.StopId))
                                 completedJourneys.Add(journeySoFar);
@@ -508,12 +636,23 @@ namespace Backend.Services
                     }
                 }
 
-                // Stop tidligt, hvis vi allerede har fundet rejser i denne runde —
-                // ingen grund til at søge dybere/dyrere end nødvendigt
+                // Flet KUN ind i den officielle tilstand, nu hvor runden er helt færdig.
+                foreach (var (stopId, time) in roundArrivals)
+                {
+                    bestArrival[stopId] = time;
+                    bestJourney[stopId] = roundJourneys[stopId];
+                }
+
+                Console.WriteLine(
+                    $"[FindConnections] Round {round}: " +
+                    $"frontier={frontier.Count} stops, waitWindow={waitWindow}min, departureLimit={departureLimit}, " +
+                    $"activeDeparturesUsed={departuresExamined}, stopsWithNoTimetable={stopsWithNoTimetable}, " +
+                    $"nextFrontier={roundArrivals.Count} stops, completedJourneys={completedJourneys.Count}");
+
                 if (completedJourneys.Count > 0)
                     break;
 
-                frontier = nextFrontier;
+                frontier = roundArrivals;
             }
 
             return completedJourneys
@@ -554,6 +693,58 @@ namespace Backend.Services
             return null;
         }
 
+        // Finder stop, hvis navn indikerer et knudepunkt (intercambiador/omstigningssted),
+        // indenfor en given radius. Disse bør altid indgå som kandidater i rejsesøgning,
+        // selv hvis de ikke er blandt de N geometrisk nærmeste — fordi et knudepunkt typisk
+        // betjenes af langt flere linjer end et almindeligt stoppested, og derfor ofte er
+        // den reelle bedste indgang/udgang til et rejseplans-netværk i et byområde.
+        public List<BusStop> GetNearbyHubStops(
+            double latitude,
+            double longitude,
+            double maxRadiusMeters = 1500)
+        {
+            var hubKeywords = new[] { "INTERCAMBIADOR", "ESTACION", "ESTACIÓN", "AEROPUERTO" };
+
+            var hubs = Stops
+                .Where(s => hubKeywords.Any(k => s.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+                .Select(stop => new
+                {
+                    Stop = stop,
+                    Distance = GetDistance(latitude, longitude, stop.Latitude, stop.Longitude)
+                })
+                .Where(x => x.Distance <= maxRadiusMeters)
+                .OrderBy(x => x.Distance)
+                .Select(x => x.Stop)
+                .ToList();
+
+            return DeduplicateByProximity(hubs, 50);
+        }
+
+        // Finder stop, der strukturelt fungerer som knudepunkter (mange linjer
+        // har dem som endestation), indenfor en given radius — uafhængigt af
+        // navn. Supplerer GetNearbyHubStops, som kun matcher kendte navnemønstre.
+        public List<BusStop> GetStructuralHubStops(
+            double latitude,
+            double longitude,
+            double maxRadiusMeters = 1500,
+            int minRouteCount = 3)
+        {
+            var hubs = _routeCountByTerminalStop
+                .Where(kv => kv.Value >= minRouteCount)
+                .Select(kv => GetStopById(kv.Key))
+                .Where(s => s != null)
+                .Select(s => new
+                {
+                    Stop = s!,
+                    Distance = GetDistance(latitude, longitude, s!.Latitude, s.Longitude)
+                })
+                .Where(x => x.Distance <= maxRadiusMeters)
+                .OrderBy(x => x.Distance)
+                .Select(x => x.Stop)
+                .ToList();
+
+            return DeduplicateByProximity(hubs, 50);
+        }
 
         // =========================================================
         // CSV HELPERS
@@ -675,7 +866,8 @@ namespace Backend.Services
                     RouteId = Get(cols, map, "route_id"),
                     TripId = Get(cols, map, "trip_id"),
                     HeadSign = Get(cols, map, "trip_headsign"),
-                    ServiceId = Get(cols, map, "service_id")
+                    ServiceId = Get(cols, map, "service_id"),
+                    ShapeId = Get(cols, map, "shape_id")
                 });
             }
         }
@@ -882,36 +1074,38 @@ namespace Backend.Services
         // Bruges til selve rejseplanlægningen (first/last mile) —
         // ikke til autocomplete/søgefelter (se SearchStopsByName).
         public List<NearbyStopWithWalk> GetWalkableStops(
-            double latitude,
-            double longitude,
-            double maxRadiusMeters = 800,
-            int maxCount = 8)
+    double latitude,
+    double longitude,
+    double maxRadiusMeters = 800,
+    int maxCount = 10)
         {
-            var candidates = Stops
-                .Select(stop => new
-                {
-                    Stop = stop,
-                    Distance = GetDistance(latitude, longitude, stop.Latitude, stop.Longitude)
-                })
-                .Where(x => x.Distance <= maxRadiusMeters)
-                .OrderBy(x => x.Distance)
-                .Select(x => x.Stop)
-                .ToList();
+            var radius = maxRadiusMeters;
+            List<BusStop> deduped;
 
-            var deduped = DeduplicateByProximity(candidates, 50);
+            do
+            {
+                var candidates = Stops
+                    .Select(stop => new { Stop = stop, Distance = GetDistance(latitude, longitude, stop.Latitude, stop.Longitude) })
+                    .Where(x => x.Distance <= radius)
+                    .OrderBy(x => x.Distance)
+                    .Select(x => x.Stop)
+                    .ToList();
+
+                deduped = DeduplicateByProximity(candidates, 50);
+
+                if (deduped.Count >= 3 || radius >= 5000)
+                    break;
+
+                radius *= 2; // fordobl radius og prøv igen, hvis for få stop findes
+            }
+            while (true);
 
             return deduped
                 .Take(maxCount)
                 .Select(stop =>
                 {
                     var distance = GetDistance(latitude, longitude, stop.Latitude, stop.Longitude);
-
-                    return new NearbyStopWithWalk
-                    {
-                        Stop = stop,
-                        WalkDistanceMeters = distance,
-                        WalkMinutes = distance / WalkingMetersPerMinute
-                    };
+                    return new NearbyStopWithWalk { Stop = stop, WalkDistanceMeters = distance, WalkMinutes = distance / WalkingMetersPerMinute };
                 })
                 .ToList();
         }

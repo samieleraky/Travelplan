@@ -6,6 +6,7 @@ export type RouteProfile =
   | "cycling-regular";
 
 export interface RouteLeg {
+  type: "bus"|"walk";
   line: string;
   destination: string;
   fromStop: string;
@@ -13,7 +14,18 @@ export interface RouteLeg {
   departureTime: string;
   arrivalTime: string;
   durationMinutes: number;
-  geomatry:[number, number][];
+  walkDistanceMeters?: number;
+  geometry: [number, number][];
+}
+
+export interface TripOption {
+  departureTime: string;
+  arrivalTime: string;
+  durationSeconds: number;
+  transferCount: number;
+  distance: number;
+  geometry: [number, number][];
+  legs: RouteLeg[];
 }
 
 export interface RouteRequest {
@@ -22,6 +34,7 @@ export interface RouteRequest {
   toLatitude: number;
   toLongitude: number;
   profile: RouteProfile;
+  departureDateTime?: string;
 }
 
 export interface RouteResponse {
@@ -29,6 +42,7 @@ export interface RouteResponse {
   duration: number;
   geometry: [number, number][];
   legs: RouteLeg[];
+  options: TripOption[];
 }
 
 export async function getRoute(
@@ -44,6 +58,7 @@ export async function getRoute(
       fromLongitude: request.fromLongitude,
       toLatitude: request.toLatitude,
       toLongitude: request.toLongitude,
+      departureDateTime: request.departureDateTime,
     }),
   });
 

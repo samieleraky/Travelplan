@@ -8,6 +8,8 @@
         public double ToLatitude { get; set; }
         public double ToLongitude { get; set; }
 
-       
+        public DateTime? DepartureTime { get; set; } 
+
+
     }
 }

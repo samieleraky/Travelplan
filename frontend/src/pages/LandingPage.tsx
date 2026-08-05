@@ -1,29 +1,25 @@
 import { useState } from "react";
 
 import Sidebar from "../components/Sidebar";
-import SearchPanel from "../components/SearchPanel";
+import SearchPanel, { type RouteData } from "../components/SearchPanel";
 import MapView from "../components/MapView";
-import RouteInfo, {
-  type RouteLeg,
-} from "../components/RouteInfo";
+import RouteInfo from "../components/RouteInfo";
 
 import type { NearbyStop } from "../services/gtfsService";
 
 import "../styles/LandingPage.css";
 
-export interface RouteData {
-  distance: number;
-  duration: number;
-  geometry: [number, number][];
-  legs: RouteLeg[];
-}
-
 export default function LandingPage() {
-  const [route, setRoute] =
-    useState<RouteData | null>(null);
+  const [route, setRoute] = useState<RouteData | null>(null);
+  const [nearbyStops, setNearbyStops] = useState<NearbyStop[]>([]);
+  const [selectedOptionIndex, setSelectedOptionIndex] = useState(0);
 
-  const [nearbyStops, setNearbyStops] =
-    useState<NearbyStop[]>([]);
+  const handleSetRoute = (newRoute: RouteData) => {
+    setRoute(newRoute);
+    setSelectedOptionIndex(0);
+  };
+
+  const selectedOption = route?.options?.[selectedOptionIndex];
 
   return (
     <div className="landing-page">
@@ -31,20 +27,20 @@ export default function LandingPage() {
       <Sidebar />
 
       <SearchPanel
-        setRoute={setRoute}
+        setRoute={handleSetRoute}
         setNearbyStops={setNearbyStops}
       />
 
       <MapView
-        geometry={route?.geometry ?? []}
+        geometry={selectedOption?.geometry ?? route?.geometry ?? []}
         nearbyStops={nearbyStops}
       />
 
-      {route && (
+      {route && route.options && route.options.length > 0 && (
         <RouteInfo
-          distance={route.distance}
-          duration={route.duration}
-          legs={route.legs}
+          options={route.options}
+          selectedIndex={selectedOptionIndex}
+          onSelect={setSelectedOptionIndex}
         />
       )}
 

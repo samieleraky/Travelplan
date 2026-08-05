@@ -7,5 +7,7 @@
         public string HeadSign { get; set; } = "";
 
         public string ServiceId { get; set; } = "";
+
+        public string ShapeId { get; set; } = "";   
     }
 }

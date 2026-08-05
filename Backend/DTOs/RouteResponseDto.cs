@@ -7,5 +7,8 @@
         public List<List<double>> Geometry { get; set; } = [];
 
         public List<RouteLegDto> Legs { get; set; } = [];
+
+        // Nyt: alle fundne rejsemuligheder
+        public List<TripOptionDto> Options { get; set; } = new List<TripOptionDto>();
     }
 }
