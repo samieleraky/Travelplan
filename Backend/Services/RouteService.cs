@@ -25,13 +25,13 @@ public class RouteService : IRouteService
     public async Task<RouteResponseDto> GetRouteAsync(RouteRequestDto request)
     {
         var fromStops = _gtfsService
-    .GetWalkableStops(request.FromLatitude, request.FromLongitude, 800, 10)
-    .Select(x => x.Stop)
-    .Concat(_gtfsService.GetNearbyHubStops(request.FromLatitude, request.FromLongitude, 1500))
-    .Concat(_gtfsService.GetStructuralHubStops(request.FromLatitude, request.FromLongitude, 1500))
-    .GroupBy(s => s.StopId)
-    .Select(g => g.First())
-    .ToList();
+            .GetWalkableStops(request.FromLatitude, request.FromLongitude, 800, 10)
+            .Select(x => x.Stop)
+            .Concat(_gtfsService.GetNearbyHubStops(request.FromLatitude, request.FromLongitude, 1500))
+            .Concat(_gtfsService.GetStructuralHubStops(request.FromLatitude, request.FromLongitude, 1500))
+            .GroupBy(s => s.StopId)
+            .Select(g => g.First())
+            .ToList();
 
         var toStops = _gtfsService
             .GetWalkableStops(request.ToLatitude, request.ToLongitude, 800, 10)
@@ -42,27 +42,44 @@ public class RouteService : IRouteService
             .Select(g => g.First())
             .ToList();
 
+        Console.WriteLine("----- ROUTE SEARCH -----");
+        Console.WriteLine($"From: {request.FromLatitude}, {request.FromLongitude}");
+        Console.WriteLine($"To: {request.ToLatitude}, {request.ToLongitude}");
+
+        Console.WriteLine("Nearest FROM stops:");
+        foreach (var stop in fromStops)
+            Console.WriteLine($"{stop.StopId} - {stop.Name}");
+
+        Console.WriteLine("Nearest TO stops:");
+        foreach (var stop in toStops)
+            Console.WriteLine($"{stop.StopId} - {stop.Name}");
+
         var fromStopIds = fromStops.Select(x => x.StopId).ToList();
         var toStopIds = toStops.Select(x => x.StopId).ToList();
 
-        var journeys = _gtfsService.FindConnections(fromStopIds, toStopIds, maxTransfers: 2);
+        DateTime? departureTime = request.DepartureDateTime;
+
+        var journeys = _gtfsService.FindConnections(
+            fromStopIds,
+            toStopIds,
+            maxTransfers: 2,
+            departureTime: departureTime);
 
         if (journeys.Count == 0)
             return new RouteResponseDto();
 
-        var options = new List<TripOptionDto>();
-
-        foreach (var journey in journeys.Take(5))
-        {
-            var option = await BuildTripOptionAsync(journey, request);
-            options.Add(option);
-        }
+        // Byg alle rejsemuligheder PARALLELT, i stedet for én ad gangen
+        var optionTasks = journeys.Take(5).Select(j => BuildTripOptionAsync(j, request));
+        var options = (await Task.WhenAll(optionTasks)).ToList();
 
         var deduped = options
             .GroupBy(o => string.Join("|", o.Legs.Where(l => l.Type == "bus").Select(l => $"{l.Line}@{l.ArrivalTime}")))
             .Select(g => g.First())
             .OrderBy(o => o.ArrivalTime)
             .ToList();
+
+        if (deduped.Count == 0)
+            return new RouteResponseDto();
 
         var best = deduped.First();
 
@@ -90,37 +107,36 @@ public class RouteService : IRouteService
         var firstStopInfo = _gtfsService.GetStopById(firstStop.StopId);
         var lastStopInfo = _gtfsService.GetStopById(lastStop.StopId);
 
-        var legs = new List<RouteLegDto>();
-
-        // Gåben 1: fra brugerens startpunkt til første stop
-        if (firstStopInfo != null)
-        {
-            var walkToStop = await BuildWalkLegAsync(
+        // Start begge gåben-kald PARALLELT, i stedet for at vente på det ene før det andet starter
+        var walkToStopTask = firstStopInfo != null
+            ? BuildWalkLegAsync(
                 request.FromLatitude, request.FromLongitude,
                 firstStopInfo.Latitude, firstStopInfo.Longitude,
-                "Din placering", firstStopInfo.Name);
+                "Din placering", firstStopInfo.Name)
+            : Task.FromResult<RouteLegDto?>(null);
 
-            if (walkToStop != null)
-                legs.Add(walkToStop);
-        }
+        var walkFromStopTask = lastStopInfo != null
+            ? BuildWalkLegAsync(
+                lastStopInfo.Latitude, lastStopInfo.Longitude,
+                request.ToLatitude, request.ToLongitude,
+                lastStopInfo.Name, "Destination")
+            : Task.FromResult<RouteLegDto?>(null);
+
+        // Vent på BEGGE samtidig, i stedet for den ene efter den anden
+        await Task.WhenAll(walkToStopTask, walkFromStopTask);
+
+        var legs = new List<RouteLegDto>();
+
+        if (walkToStopTask.Result != null)
+            legs.Add(walkToStopTask.Result);
 
         legs.AddRange(busLegs);
 
-        // Gåben 2: fra sidste stop til brugerens destination
-        if (lastStopInfo != null)
-        {
-            var walkFromStop = await BuildWalkLegAsync(
-                lastStopInfo.Latitude, lastStopInfo.Longitude,
-                request.ToLatitude, request.ToLongitude,
-                lastStopInfo.Name, "Destination");
-
-            if (walkFromStop != null)
-                legs.Add(walkFromStop);
-        }
+        if (walkFromStopTask.Result != null)
+            legs.Add(walkFromStopTask.Result);
 
         var geometry = legs.SelectMany(l => l.Geometry).ToList();
 
-        // Samlet varighed inkluderer nu gangtid i begge ender
         var departure = legs.First().DepartureTime ?? journey.DepartureTime;
         var arrival = legs.Last().ArrivalTime ?? journey.ArrivalTime;
 
@@ -151,9 +167,35 @@ public class RouteService : IRouteService
             DepartureTime = leg.FromStop.DepartureTime,
             ArrivalTime = leg.ToStop.ArrivalTime,
             DurationMinutes = Math.Max(0, (int)(leg.ToStop.ArrivalTime - leg.FromStop.DepartureTime).TotalMinutes),
-            Geometry = BuildGeometryForTripSegment(leg.Trip.TripId, leg.FromStop.StopSequence, leg.ToStop.StopSequence)
+            Geometry = BuildGeometryForTripSegment(leg.Trip.TripId, leg.FromStop.StopSequence, leg.ToStop.StopSequence),
+            IntermediateStops = BuildIntermediateStops(leg.Trip.TripId, leg.FromStop.StopSequence, leg.ToStop.StopSequence),
+            RouteType = leg.Route.RouteType // ny
         };
     }
+
+    // Henter alle stop bussen rammer mellem (og inkl.) fromSequence og toSequence,
+    // til brug for stop-markører på kortet.
+    private List<StopMarkerDto> BuildIntermediateStops(string tripId, int fromSequence, int toSequence)
+    {
+        var tripStops = _gtfsService.GetStopTimesForTrip(tripId);
+
+        return tripStops
+            .Where(ts => ts.StopSequence >= fromSequence && ts.StopSequence <= toSequence)
+            .OrderBy(ts => ts.StopSequence)
+            .Select(ts => _gtfsService.GetStopById(ts.StopId))
+            .Where(s => s != null)
+            .Select(s => new StopMarkerDto
+            {
+                StopId = s!.StopId,
+                Name = s.Name,
+                Latitude = s.Latitude,
+                Longitude = s.Longitude
+            })
+            .ToList();
+    }
+
+
+
 
     // =============================================================
     // GANGBEN VIA OPENROUTESERVICE
@@ -224,13 +266,12 @@ public class RouteService : IRouteService
         }
         catch
         {
-            // ORS utilgængelig eller fejl — spring gangbenet over frem for at fejle hele rejsen
             return null;
         }
     }
 
     // =============================================================
-    // GEOMETRI-HJÆLPERE (uændrede)
+    // GEOMETRI-HJÆLPERE
     // =============================================================
 
     private static double CalculateGeometryDistance(List<List<double>> geometry)
@@ -246,9 +287,9 @@ public class RouteService : IRouteService
     }
 
     private List<List<double>> BuildGeometryForTripSegment(
-    string tripId,
-    int fromSequence,
-    int toSequence)
+        string tripId,
+        int fromSequence,
+        int toSequence)
     {
         var trip = _gtfsService.GetTripById(tripId);
 
@@ -257,8 +298,6 @@ public class RouteService : IRouteService
             _gtfsService.Shapes.TryGetValue(trip.ShapeId, out var shapePoints) &&
             shapePoints.Count > 1)
         {
-            // Find koordinaterne for fra- og til-stoppet, og brug dem til
-            // at klippe shape-kurven til det relevante udsnit.
             var tripStops = _gtfsService.GetStopTimesForTrip(tripId);
 
             var fromStop = tripStops.FirstOrDefault(ts => ts.StopSequence == fromSequence);
@@ -285,7 +324,6 @@ public class RouteService : IRouteService
             }
         }
 
-        // Fallback: gammel stop-til-stop metode, hvis der ikke findes en shape
         return BuildGeometryFromStopsOnly(tripId, fromSequence, toSequence);
     }
 
@@ -308,7 +346,6 @@ public class RouteService : IRouteService
         return bestIndex;
     }
 
-    // Den gamle metode, omdøbt og bevaret som fallback
     private List<List<double>> BuildGeometryFromStopsOnly(string tripId, int fromSequence, int toSequence)
     {
         var tripStops = _gtfsService.GetStopTimesForTrip(tripId);

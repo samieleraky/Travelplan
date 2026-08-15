@@ -3,12 +3,14 @@ import {
   TileLayer,
   Polyline,
   Marker,
+  CircleMarker,
   Popup,
   useMap,
 } from "react-leaflet";
 
 import { useEffect } from "react";
 import type { NearbyStop } from "../services/gtfsService";
+import type { StopMarker } from "../services/routeService";
 import BusStopPopup from "./BusStopPopup";
 
 import "../styles/MapView.css";
@@ -16,6 +18,7 @@ import "../styles/MapView.css";
 type MapViewProps = {
   geometry: [number, number][];
   nearbyStops: NearbyStop[];
+  busStops?: StopMarker[]; // ny — mellemstop for den valgte rejse
 };
 
 function RouteMap({
@@ -41,15 +44,8 @@ function RouteMap({
 export default function MapView({
   geometry,
   nearbyStops,
+  busStops = [],
 }: MapViewProps) {
-
-  /*
-   * OpenRouteService:
-   * [longitude, latitude]
-   *
-   * Leaflet:
-   * [latitude, longitude]
-   */
 
   const routeCoordinates: [number, number][] =
     geometry.map(([longitude, latitude]) => [
@@ -110,6 +106,28 @@ export default function MapView({
             </Marker>
           </>
         )}
+
+        {/* =========================
+            BUS-STOP MARKØRER LANGS RUTEN
+        ========================= */}
+
+        {busStops.map((stop) => (
+          <CircleMarker
+            key={stop.stopId}
+            center={[stop.latitude, stop.longitude]}
+            radius={5}
+            pathOptions={{
+              color: "#2F6BFF",
+              weight: 2,
+              fillColor: "#ffffff",
+              fillOpacity: 1,
+            }}
+          >
+            <Popup>
+              {stop.name}
+            </Popup>
+          </CircleMarker>
+        ))}
 
         {/* =========================
             NEARBY BUS STOPS

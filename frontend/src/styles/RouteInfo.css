@@ -149,3 +149,28 @@
 .route-leg-walk .route-line {
   color: #555;
 }
+
+/*Tram*/
+
+.trip-option-tram-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  background: #00A896;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.route-leg-tram .route-leg-icon {
+  background: #00A896;
+  color: white;
+}
+
+.route-leg-tram .route-line {
+  color: #00A896;
+}

@@ -1,4 +1,4 @@
-import { FaBus, FaClock, FaArrowRight } from "react-icons/fa6";
+import { FaBus, FaTrain, FaClock, FaArrowRight, FaPersonWalking } from "react-icons/fa6";
 import type { TripOption } from "../services/routeService";
 import "../styles/RouteInfo.css";
 
@@ -8,7 +8,7 @@ type RouteInfoProps = {
   onSelect: (index: number) => void;
 };
 
-function formatTime(time: string) {
+function formatTime(time?: string) {
   if (!time) return "";
   return time.substring(0, 5);
 }
@@ -17,8 +17,11 @@ function formatDuration(seconds: number) {
   const totalMinutes = Math.round(seconds / 60);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-
   return hours > 0 ? `${hours}h ${minutes}min` : `${minutes} min`;
+}
+
+function isTram(leg: { type: string; routeType?: number }) {
+  return leg.type === "bus" && leg.routeType === 0;
 }
 
 export default function RouteInfo({
@@ -27,16 +30,10 @@ export default function RouteInfo({
   onSelect,
 }: RouteInfoProps) {
 
-   if (!options || options.length === 0) {
-    return null;
-  }
+  if (!options || options.length === 0) return null;
 
   const selected = options[selectedIndex];
-
-if (!selected) {
-    return null;
-  }
-
+  if (!selected) return null;
 
   return (
     <div className="route-info">
@@ -65,9 +62,20 @@ if (!selected) {
               {option.legs.map((leg, legIndex) => (
                 <span className="trip-option-leg" key={legIndex}>
                   {legIndex > 0 && <FaArrowRight className="trip-option-arrow" />}
-                  <span className="trip-option-line-badge">
-                    <FaBus /> {leg.line}
-                  </span>
+
+                  {leg.type === "walk" ? (
+                    <span className="trip-option-walk-badge">
+                      <FaPersonWalking /> {leg.durationMinutes} min
+                    </span>
+                  ) : isTram(leg) ? (
+                    <span className="trip-option-tram-badge">
+                      <FaTrain /> {leg.line}
+                    </span>
+                  ) : (
+                    <span className="trip-option-line-badge">
+                      <FaBus /> {leg.line}
+                    </span>
+                  )}
                 </span>
               ))}
             </div>
@@ -100,26 +108,58 @@ if (!selected) {
             <h3>Journey</h3>
 
             {selected.legs.map((leg, index) => (
-              <div className="route-leg" key={`${leg.line}-${index}`}>
+              <div
+                className={
+                  leg.type === "walk"
+                    ? "route-leg route-leg-walk"
+                    : isTram(leg)
+                    ? "route-leg route-leg-tram"
+                    : "route-leg"
+                }
+                key={`${leg.line ?? "walk"}-${index}`}
+              >
                 <div className="route-leg-icon">
-                  <FaBus />
+                  {leg.type === "walk" ? (
+                    <FaPersonWalking />
+                  ) : isTram(leg) ? (
+                    <FaTrain />
+                  ) : (
+                    <FaBus />
+                  )}
                 </div>
 
                 <div className="route-leg-content">
-                  <div className="route-leg-header">
-                    <strong className="route-line">{leg.line}</strong>
-                    <span className="route-destination">{leg.destination}</span>
-                  </div>
+
+                  {leg.type === "walk" ? (
+                    <div className="route-leg-header">
+                      <strong className="route-line">Gå</strong>
+                      <span className="route-destination">
+                        {leg.durationMinutes} min
+                        {leg.walkDistanceMeters ? ` (${Math.round(leg.walkDistanceMeters)} m)` : ""}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="route-leg-header">
+                      <strong className="route-line">{leg.line}</strong>
+                      <span className="route-destination">{leg.destination}</span>
+                    </div>
+                  )}
 
                   <div className="route-stop">{leg.fromStop}</div>
-                  <div className="route-time">{formatTime(leg.departureTime)}</div>
+                  {leg.type !== "walk" && (
+                    <div className="route-time">{formatTime(leg.departureTime)}</div>
+                  )}
 
                   <div className="route-arrow">↓</div>
 
                   <div className="route-stop">{leg.toStop}</div>
-                  <div className="route-time">{formatTime(leg.arrivalTime)}</div>
+                  {leg.type !== "walk" && (
+                    <div className="route-time">{formatTime(leg.arrivalTime)}</div>
+                  )}
 
-                  <div className="route-duration">{leg.durationMinutes} min</div>
+                  {leg.type === "bus" && (
+                    <div className="route-duration">{leg.durationMinutes} min</div>
+                  )}
                 </div>
               </div>
             ))}

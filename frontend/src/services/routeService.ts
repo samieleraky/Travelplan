@@ -5,17 +5,26 @@ export type RouteProfile =
   | "foot-walking"
   | "cycling-regular";
 
+export interface StopMarker {
+  stopId: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface RouteLeg {
-  type: "bus"|"walk";
-  line: string;
-  destination: string;
+  type: "bus" | "walk";
+  line?: string;
+  destination?: string;
   fromStop: string;
   toStop: string;
-  departureTime: string;
-  arrivalTime: string;
+  departureTime?: string;
+  arrivalTime?: string;
   durationMinutes: number;
   walkDistanceMeters?: number;
   geometry: [number, number][];
+  intermediateStops?: StopMarker[];
+  routeType?: number; // 0 = tram, 3 = bus — ny
 }
 
 export interface TripOption {

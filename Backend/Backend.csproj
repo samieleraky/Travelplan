@@ -22,9 +22,16 @@
     <Folder Include="Mappings\" />
   </ItemGroup>
 
-  <!-- Kopierer alle GTFS-filer til bin-mappen -->
+  <!-- Kopierer alle GTFS-filer (bus) til bin-mappen -->
   <ItemGroup>
     <Content Include="GTFS\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Kopierer alle GTFS-Tram-filer til bin-mappen -->
+  <ItemGroup>
+    <Content Include="GTFS-Tram\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

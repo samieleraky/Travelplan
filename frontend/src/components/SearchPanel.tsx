@@ -63,6 +63,9 @@ export default function SearchPanel({
 
   const [profile, setProfile] = useState<RouteProfile>("driving-car");
 
+  const [isSearching, setIsSearching] = useState(false);
+const [searchError, setSearchError] = useState<string | null>(null);
+
   // -------------------------------------------------------
   // AFGANGSTIDSPUNKT
   // -------------------------------------------------------
@@ -77,47 +80,64 @@ export default function SearchPanel({
     useState(false);
 
 
-  const handleFindRoute = async () => {
-    if (!selectedFrom || !selectedTo) {
-      alert("Please choose both locations.");
+ const handleFindRoute = async () => {
+  if (!selectedFrom || !selectedTo) {
+    alert("Please choose both locations.");
+    return;
+  }
+
+  setIsSearching(true);
+  setSearchError(null);
+
+  try {
+    const route = await getRoute({
+      fromLatitude: selectedFrom.latitude,
+      fromLongitude: selectedFrom.longitude,
+      toLatitude: selectedTo.latitude,
+      toLongitude: selectedTo.longitude,
+      profile: profile,
+      departureDateTime:
+        departureMode === "custom" && departureDateTime
+          ? departureDateTime
+          : undefined,
+    });
+
+    console.log("ROUTE:", route);
+
+    if (!route.options || route.options.length === 0) {
+      setSearchError("Ingen rute fundet. Prøv et andet tidspunkt eller sted.");
+      setRoute({
+        distance: 0,
+        duration: 0,
+        geometry: [],
+        legs: [],
+        options: [],
+      });
       return;
     }
 
-    try {
-      const route = await getRoute({
-        fromLatitude: selectedFrom.latitude,
-        fromLongitude: selectedFrom.longitude,
-        toLatitude: selectedTo.latitude,
-        toLongitude: selectedTo.longitude,
-        profile: profile,
-        departureDateTime:
-          departureMode === "custom" && departureDateTime
-            ? departureDateTime
-            : undefined,
-      });
+    setRoute({
+      distance: route.distance,
+      duration: route.duration,
+      geometry: route.geometry,
+      legs: route.legs ?? [],
+      options: route.options,
+    });
 
-      console.log("ROUTE:", route);
+    const stops = await getNearbyStops(
+      selectedFrom.latitude,
+      selectedFrom.longitude
+    );
 
-      setRoute({
-        distance: route.distance,
-        duration: route.duration,
-        geometry: route.geometry,
-        legs: route.legs ?? [],
-        options: route.options ?? [],
-      });
+    setNearbyStops(stops);
 
-      const stops = await getNearbyStops(
-        selectedFrom.latitude,
-        selectedFrom.longitude
-      );
-
-      setNearbyStops(stops);
-
-    } catch (error) {
-      console.error("Failed to get route:", error);
-      alert("Could not find route.");
-    }
-  };
+  } catch (error) {
+    console.error("Failed to get route:", error);
+    setSearchError("Der opstod en fejl. Tjek din forbindelse og prøv igen.");
+  } finally {
+    setIsSearching(false);
+  }
+};
 
 
   const handleFromChange = async (value: string) => {
@@ -371,13 +391,24 @@ export default function SearchPanel({
 
 
       <button
-        className="route-button"
-        onClick={handleFindRoute}
-        type="button"
-      >
-        Find Route
-      </button>
+  className="route-button"
+  onClick={handleFindRoute}
+  type="button"
+  disabled={isSearching}
+>
+  {isSearching ? (
+    <span className="route-button-spinner" />
+  ) : (
+    "Find Route"
+  )}
+</button>
 
-    </div>
+{searchError && (
+  <div className="search-error">
+    {searchError}
+  </div>
+)}
+
+</div>
   );
 }

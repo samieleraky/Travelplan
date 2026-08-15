@@ -7,6 +7,16 @@ C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS\shapes.txt
 C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS\stops.txt
 C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS\stop_times.txt
 C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS\trips.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\agency.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\calendar.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\calendar_dates.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\frequencies.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\routes.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\shapes.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\stops.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\stop_times.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\transfers.txt
+C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\GTFS-Tram\trips.txt
 C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\Backend.staticwebassets.endpoints.json
 C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\Backend.exe
 C:\Users\samie\ViaGoo\Backend\bin\Debug\net10.0\Backend.deps.json

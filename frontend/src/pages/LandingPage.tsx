@@ -6,6 +6,7 @@ import MapView from "../components/MapView";
 import RouteInfo from "../components/RouteInfo";
 
 import type { NearbyStop } from "../services/gtfsService";
+import type { StopMarker } from "../services/routeService";
 
 import "../styles/LandingPage.css";
 
@@ -21,6 +22,12 @@ export default function LandingPage() {
 
   const selectedOption = route?.options?.[selectedOptionIndex];
 
+  // Saml mellemstop fra alle bus-ben i den valgte rejse, til visning på kortet
+  const busStops: StopMarker[] =
+    selectedOption?.legs
+      .filter((leg) => leg.type === "bus")
+      .flatMap((leg) => leg.intermediateStops ?? []) ?? [];
+
   return (
     <div className="landing-page">
 
@@ -34,9 +41,10 @@ export default function LandingPage() {
       <MapView
         geometry={selectedOption?.geometry ?? route?.geometry ?? []}
         nearbyStops={nearbyStops}
+        busStops={busStops}
       />
 
-      {route && route.options && route.options.length > 0 && (
+      {route && route.options.length > 0 && (
         <RouteInfo
           options={route.options}
           selectedIndex={selectedOptionIndex}

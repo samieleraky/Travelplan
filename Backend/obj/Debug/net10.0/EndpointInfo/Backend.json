@@ -246,7 +246,7 @@
             "type": "number",
             "format": "double"
           },
-          "departureTime": {
+          "departureDateTime": {
             "type": "string",
             "format": "date-time",
             "nullable": true
