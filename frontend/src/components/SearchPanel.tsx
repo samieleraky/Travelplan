@@ -16,8 +16,8 @@ import {
 
 import {
   FaLocationDot,
-  FaCar,
-  FaBicycle,
+  FaBus,
+  FaLocationCrosshairs, 
   FaPersonWalking,
 } from "react-icons/fa6";
 
@@ -61,10 +61,14 @@ export default function SearchPanel({
   const [filteredFrom, setFilteredFrom] = useState<Place[]>([]);
   const [filteredTo, setFilteredTo] = useState<Place[]>([]);
 
-  const [profile, setProfile] = useState<RouteProfile>("driving-car");
+  const [profile, setProfile] = useState<RouteProfile>("transit");
+
 
   const [isSearching, setIsSearching] = useState(false);
 const [searchError, setSearchError] = useState<string | null>(null);
+
+const [locating, setLocating] = useState(false);
+const [locationError, setLocationError] = useState<string | null>(null);
 
   // -------------------------------------------------------
   // AFGANGSTIDSPUNKT
@@ -82,7 +86,7 @@ const [searchError, setSearchError] = useState<string | null>(null);
 
  const handleFindRoute = async () => {
   if (!selectedFrom || !selectedTo) {
-    alert("Please choose both locations.");
+    alert("Vælg venligst både fra- og tilsted.");
     return;
   }
 
@@ -193,6 +197,34 @@ const [searchError, setSearchError] = useState<string | null>(null);
     setShowToSuggestions(false);
   };
 
+//Handle location of user 
+  const handleUseMyLocation = () => {
+  if (!("geolocation" in navigator)) {
+    setLocationError("Din browser understøtter ikke lokalisering.");
+    return;
+  }
+
+  setLocating(true);
+  setLocationError(null);
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      setFrom("Din placering");
+      setSelectedFrom({
+        name: "Din placering",
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+      setShowFromSuggestions(false);
+      setLocating(false);
+    },
+    () => {
+      setLocationError("Kunne ikke finde din placering. Tillad adgang til lokalisering.");
+      setLocating(false);
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+};
 
   // -------------------------------------------------------
   // FORMATTER TIL VISNING PÅ KNAPPEN
@@ -200,7 +232,7 @@ const [searchError, setSearchError] = useState<string | null>(null);
 
   const departureLabel = (() => {
     if (departureMode === "now" || !departureDateTime) {
-      return "Depart now";
+      return "Afgang nu";
     }
 
     const date = new Date(departureDateTime);
@@ -216,20 +248,31 @@ const [searchError, setSearchError] = useState<string | null>(null);
   return (
     <div className="search-panel">
 
-      <h1>Hi, Where do you want to go?</h1>
+      <h1>Hvor skal du hen?</h1>
 
       <div className="input-group">
-        <label>From</label>
+        <label>Fra</label>
 
         <div className="input-wrapper">
           <FaLocationDot />
           <input
             type="text"
-            placeholder="Start"
+            placeholder="Startsted"
             value={from}
             onChange={(e) => handleFromChange(e.target.value)}
           />
+          <button
+            type="button"
+            className="locate-button"
+            onClick={handleUseMyLocation}
+            disabled={locating}
+            title="Brug min placering"
+          >
+            {locating ? <span className="route-button-spinner" /> : <FaLocationCrosshairs />}
+          </button>
         </div>
+
+        {locationError && <div className="search-error">{locationError}</div>}
 
         {showFromSuggestions && filteredFrom.length > 0 && (
           <div className="suggestions">
@@ -255,7 +298,7 @@ const [searchError, setSearchError] = useState<string | null>(null);
       </button>
 
       <div className="input-group">
-        <label>To</label>
+        <label>Til</label>
 
         <div className="input-wrapper">
           <FaLocationDot />
@@ -287,33 +330,24 @@ const [searchError, setSearchError] = useState<string | null>(null);
       </div>
 
       <div className="transport-options">
-        <button
-          type="button"
-          className={profile === "driving-car" ? "transport-button active" : "transport-button"}
-          onClick={() => setProfile("driving-car")}
-        >
-          <FaCar />
-          <span>Driving</span>
-        </button>
+  <button
+    type="button"
+    className={profile === "transit" ? "transport-button active" : "transport-button"}
+    onClick={() => setProfile("transit")}
+  >
+    <FaBus />
+    <span>Offentlig transport</span>
+  </button>
 
-        <button
-          type="button"
-          className={profile === "foot-walking" ? "transport-button active" : "transport-button"}
-          onClick={() => setProfile("foot-walking")}
-        >
-          <FaPersonWalking />
-          <span>Walking</span>
-        </button>
-
-        <button
-          type="button"
-          className={profile === "cycling-regular" ? "transport-button active" : "transport-button"}
-          onClick={() => setProfile("cycling-regular")}
-        >
-          <FaBicycle />
-          <span>Cycling</span>
-        </button>
-      </div>
+  <button
+    type="button"
+    className={profile === "foot-walking" ? "transport-button active" : "transport-button"}
+    onClick={() => setProfile("foot-walking")}
+  >
+    <FaPersonWalking />
+    <span>Gang</span>
+  </button>
+</div>
 
 
       {/* =====================================================
@@ -348,7 +382,7 @@ const [searchError, setSearchError] = useState<string | null>(null);
                   setShowDeparturePicker(false);
                 }}
               >
-                Depart now
+                Afgang nu
               </button>
 
               <button
@@ -360,7 +394,7 @@ const [searchError, setSearchError] = useState<string | null>(null);
                 }
                 onClick={() => setDepartureMode("custom")}
               >
-                Choose time
+                Vælg tidspunkt
               </button>
 
             </div>
@@ -380,7 +414,7 @@ const [searchError, setSearchError] = useState<string | null>(null);
                 className="departure-confirm-button"
                 onClick={() => setShowDeparturePicker(false)}
               >
-                Done
+                OK
               </button>
             )}
 
@@ -399,7 +433,7 @@ const [searchError, setSearchError] = useState<string | null>(null);
   {isSearching ? (
     <span className="route-button-spinner" />
   ) : (
-    "Find Route"
+    "Find rejse"
   )}
 </button>
 

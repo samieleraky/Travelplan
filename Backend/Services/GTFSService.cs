@@ -17,6 +17,8 @@ namespace Backend.Services
         public List<BusCalendar> Calendars { get; } = new List<BusCalendar>();
         public List<BusCalendarException> CalendarExceptions { get; } = new List<BusCalendarException>();
 
+        public List<Frequency> Frequencies { get; } = new List<Frequency>();
+
         public Dictionary<string, List<(double Lat, double Lon)>> Shapes { get; } =
             new Dictionary<string, List<(double Lat, double Lon)>>();
 
@@ -75,6 +77,7 @@ namespace Backend.Services
             LoadCalendar("GTFS-Tram", "tram_");
             LoadCalendarDates("GTFS-Tram", "tram_");
             LoadShapes("GTFS-Tram", "tram_");
+            LoadFrequencies("GTFS-Tram", "tram_");
 
             foreach (var trip in Trips)
                 _tripsById[trip.TripId] = trip;
@@ -95,8 +98,9 @@ namespace Backend.Services
                 $"GTFS loaded: {Stops.Count} stops, {Routes.Count} routes, " +
                 $"{Trips.Count} trips, {StopTimes.Count} stop times.");
 
-            BuildHubIndex();
+            ExpandFrequencyBasedTrips();
 
+            BuildHubIndex();
             RunStartupDiagnostics();
         }
 
@@ -366,7 +370,10 @@ namespace Backend.Services
                     Saturday = Get(cols, map, "saturday") == "1",
                     Sunday = Get(cols, map, "sunday") == "1",
                     StartDate = ParseGtfsDate(Get(cols, map, "start_date")),
-                    EndDate = ParseGtfsDate(Get(cols, map, "end_date"))
+                    EndDate = ParseGtfsDate(Get(cols, map, "end_date")),
+                    IgnoreDateRange = idPrefix == "tram_"
+
+
                 });
             }
         }
@@ -437,6 +444,119 @@ namespace Backend.Services
             Console.WriteLine($"Shapes loaded so far ({folderName}): {Shapes.Count} total.");
         }
 
+        //LoadFrequences Metode//
+        private void LoadFrequencies(string folderName, string idPrefix)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, folderName, "frequencies.txt");
+            if (!File.Exists(path)) return;
+
+            var lines = File.ReadAllLines(path);
+            if (lines.Length == 0) return;
+
+            var map = ReadHeader(lines[0]);
+
+            foreach (var line in lines.Skip(1))
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                var cols = ParseCsvLine(line);
+
+                Frequencies.Add(new Frequency
+                {
+                    TripId = idPrefix + Get(cols, map, "trip_id"),
+                    StartTime = ParseGtfsTime(Get(cols, map, "start_time", "00:00:00")),
+                    EndTime = ParseGtfsTime(Get(cols, map, "end_time", "00:00:00")),
+                    HeadwaySecs = int.Parse(Get(cols, map, "headway_secs", "0"))
+                });
+            }
+
+            Console.WriteLine($"Frequencies loaded so far ({folderName}): {Frequencies.Count} total.");
+        }
+
+
+        private void ExpandFrequencyBasedTrips()
+        {
+            var generatedStopTimes = new List<TripStop>();
+            var generatedTrips = new List<BusTrip>();
+            var frequencyTripIds = new HashSet<string>(Frequencies.Select(f => f.TripId));
+
+            foreach (var group in Frequencies.GroupBy(f => f.TripId))
+            {
+                var baseTripId = group.Key;
+
+                if (!_stopTimesByTrip.TryGetValue(baseTripId, out var templateStops) || templateStops.Count == 0)
+                    continue;
+
+                if (!_tripsById.TryGetValue(baseTripId, out var baseTrip))
+                    continue;
+
+                var templateStart = templateStops.First().DepartureTime;
+                int instanceIndex = 0;
+
+                foreach (var freq in group)
+                {
+                    for (var departureOffset = freq.StartTime;
+                         departureOffset < freq.EndTime;
+                         departureOffset += TimeSpan.FromSeconds(freq.HeadwaySecs))
+                    {
+                        var shift = departureOffset - templateStart;
+
+                        // Unikt TripId per genereret afgang — forhindrer at
+                        // forskellige kørsler af samme linje blandes sammen
+                        // under samme TripId-nøgle i _stopTimesByTrip.
+                        var instanceTripId = $"{baseTripId}#{instanceIndex++}";
+
+                        generatedTrips.Add(new BusTrip
+                        {
+                            TripId = instanceTripId,
+                            RouteId = baseTrip.RouteId,
+                            HeadSign = baseTrip.HeadSign,
+                            ServiceId = baseTrip.ServiceId,
+                            ShapeId = baseTrip.ShapeId
+                        });
+
+                        foreach (var stop in templateStops)
+                        {
+                            generatedStopTimes.Add(new TripStop
+                            {
+                                TripId = instanceTripId,
+                                StopId = stop.StopId,
+                                StopSequence = stop.StopSequence,
+                                ArrivalTime = stop.ArrivalTime + shift,
+                                DepartureTime = stop.DepartureTime + shift
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (generatedStopTimes.Count == 0)
+                return;
+
+            // Fjern de oprindelige skabelon-rækker/trips
+            StopTimes.RemoveAll(st => frequencyTripIds.Contains(st.TripId));
+            Trips.RemoveAll(t => frequencyTripIds.Contains(t.TripId));
+
+            StopTimes.AddRange(generatedStopTimes);
+            Trips.AddRange(generatedTrips);
+
+            // Genopbyg ALLE påvirkede indekser
+            _tripsById.Clear();
+            foreach (var trip in Trips)
+                _tripsById[trip.TripId] = trip;
+
+            _stopTimesByTrip.Clear();
+            _stopTimesByStop.Clear();
+
+            foreach (var g in StopTimes.GroupBy(x => x.TripId))
+                _stopTimesByTrip[g.Key] = g.OrderBy(x => x.StopSequence).ToList();
+
+            foreach (var g in StopTimes.GroupBy(x => x.StopId))
+                _stopTimesByStop[g.Key] = g.OrderBy(x => x.DepartureTime).ToList();
+
+            Console.WriteLine(
+                $"Expanded {frequencyTripIds.Count} frequency-based trips into " +
+                $"{generatedTrips.Count} synthetic trip instances ({generatedStopTimes.Count} stop_times).");
+        }
 
         // =========================================================
         // GTFS DATE / TIME
@@ -469,7 +589,8 @@ namespace Backend.Services
 
             foreach (var calendar in Calendars)
             {
-                if (date < calendar.StartDate || date > calendar.EndDate)
+                if (!calendar.IgnoreDateRange &&
+         (date < calendar.StartDate || date > calendar.EndDate))
                     continue;
 
                 bool runsToday = date.DayOfWeek switch
@@ -728,6 +849,31 @@ namespace Backend.Services
                 .ToList();
 
             return DeduplicateByProximity(hubs, 50);
+        }
+
+
+        // Finder de nærmeste tram-stop indenfor en given radius, uafhængigt
+        // af den generelle "N nærmeste"-udvælgelse. Nødvendig fordi tram-stop
+        // (kun ~25 stk.) ofte drukner blandt de langt flere bus-stop i samme
+        // område, og derfor aldrig bliver valgt som kandidat af GetWalkableStops.
+        public List<BusStop> GetNearbyTramStops(
+            double latitude,
+            double longitude,
+            double maxRadiusMeters = 1000,
+            int maxCount = 3)
+        {
+            return Stops
+                .Where(s => s.StopId.StartsWith("tram_"))
+                .Select(stop => new
+                {
+                    Stop = stop,
+                    Distance = GetDistance(latitude, longitude, stop.Latitude, stop.Longitude)
+                })
+                .Where(x => x.Distance <= maxRadiusMeters)
+                .OrderBy(x => x.Distance)
+                .Take(maxCount)
+                .Select(x => x.Stop)
+                .ToList();
         }
 
 
@@ -1085,7 +1231,7 @@ namespace Backend.Services
                     $"activeDeparturesUsed={departuresExamined}, stopsWithNoTimetable={stopsWithNoTimetable}, " +
                     $"nextFrontier={roundArrivals.Count} stops, completedJourneys={completedJourneys.Count}");
 
-                if (completedJourneys.Count > 0)
+                if (completedJourneys.Count > 3)
                     break;
 
                 frontier = roundArrivals;

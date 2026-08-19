@@ -5,20 +5,39 @@ import {
   Marker,
   CircleMarker,
   Popup,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 
 import { useEffect } from "react";
+import { FaPersonWalking } from "react-icons/fa6";
 import type { NearbyStop } from "../services/gtfsService";
-import type { StopMarker } from "../services/routeService";
+import type { RouteLeg, StopMarker } from "../services/routeService";
 import BusStopPopup from "./BusStopPopup";
 
 import "../styles/MapView.css";
 
+// Matcher farverne i tokens.css (Leaflet kan ikke læse CSS custom properties)
+const COLOR_BUS = "#2f6bff";
+const COLOR_TRAM = "#00a896";
+const COLOR_WALK = "#6b7686";
+const COLOR_WALK_PRIMARY = "#1a1f29"; // massiv mørk linje til en hel gåtur
+
+function formatWalkDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return hours > 0 ? `${hours}t ${mins}min` : `${mins} min`;
+}
+
+// Mellemstop mærket med hvilket transportmiddel de sidder på, så prikken
+// på kortet kan få samme farve som selve ruten (tram = turkis, bus = blå).
+export type RouteStopMarker = StopMarker & { isTram?: boolean };
+
 type MapViewProps = {
   geometry: [number, number][];
+  legs?: RouteLeg[]; // ny — bruges til at style hvert ben (gang/bus/tram) hver for sig
   nearbyStops: NearbyStop[];
-  busStops?: StopMarker[]; // ny — mellemstop for den valgte rejse
+  busStops?: RouteStopMarker[]; // ny — mellemstop for den valgte rejse
 };
 
 function RouteMap({
@@ -43,6 +62,7 @@ function RouteMap({
 
 export default function MapView({
   geometry,
+  legs = [],
   nearbyStops,
   busStops = [],
 }: MapViewProps) {
@@ -52,6 +72,19 @@ export default function MapView({
       latitude,
       longitude,
     ]);
+
+  const legCoordinateSets = legs
+    .map((leg) => ({
+      leg,
+      coordinates: leg.geometry.map(
+        ([longitude, latitude]): [number, number] => [latitude, longitude]
+      ),
+    }))
+    .filter((entry) => entry.coordinates.length >= 2);
+
+  // Hele ruten er ét gangben (ikke bare et tilslutningsben til en bus/tram) —
+  // giv den sin egen tydelige stil i stedet for den diskrete stiplede linje.
+  const isWalkOnlyRoute = legs.length === 1 && legs[0].type === "walk";
 
   return (
     <div className="map-wrapper">
@@ -73,18 +106,64 @@ export default function MapView({
         />
 
         {/* =========================
+            GANGTID-LABEL (ren gåtur)
+        ========================= */}
+
+        {isWalkOnlyRoute && routeCoordinates.length > 0 && (
+          <Marker position={routeCoordinates[0]} opacity={0}>
+            <Tooltip
+              permanent
+              direction="right"
+              offset={[10, 0]}
+              className="walk-duration-label"
+            >
+              <FaPersonWalking /> {formatWalkDuration(legs[0].durationMinutes)}
+            </Tooltip>
+          </Marker>
+        )}
+
+        {/* =========================
             ROUTE
         ========================= */}
 
+        {legCoordinateSets.length > 0
+          ? legCoordinateSets.map(({ leg, coordinates }, index) => {
+              const isWalk = leg.type === "walk";
+              const isTram = leg.type === "bus" && leg.routeType === 0;
+
+              return (
+                <Polyline
+                  key={index}
+                  positions={coordinates}
+                  pathOptions={
+                    isWalk
+                      ? isWalkOnlyRoute
+                        ? { color: COLOR_WALK_PRIMARY, weight: 5 }
+                        : {
+                            color: COLOR_WALK,
+                            weight: 4,
+                            dashArray: "1, 10",
+                            lineCap: "round",
+                          }
+                      : {
+                          color: isTram ? COLOR_TRAM : COLOR_BUS,
+                          weight: 6,
+                        }
+                  }
+                />
+              );
+            })
+          : routeCoordinates.length >= 2 && (
+              <Polyline
+                positions={routeCoordinates}
+                pathOptions={{
+                  weight: 6,
+                }}
+              />
+            )}
+
         {routeCoordinates.length >= 2 && (
           <>
-            <Polyline
-              positions={routeCoordinates}
-              pathOptions={{
-                weight: 6,
-              }}
-            />
-
             <Marker
               position={routeCoordinates[0]}
             >
@@ -117,7 +196,7 @@ export default function MapView({
             center={[stop.latitude, stop.longitude]}
             radius={5}
             pathOptions={{
-              color: "#2F6BFF",
+              color: stop.isTram ? COLOR_TRAM : COLOR_BUS,
               weight: 2,
               fillColor: "#ffffff",
               fillOpacity: 1,

@@ -98,14 +98,14 @@ export default function RouteInfo({
             <div className="route-info-item">
               <FaClock />
               <div>
-                <span>Travel time</span>
+                <span>Rejsetid</span>
                 <strong>{formatDuration(selected.durationSeconds)}</strong>
               </div>
             </div>
           </div>
 
           <div className="route-legs">
-            <h3>Journey</h3>
+            <h3>Rejse</h3>
 
             {selected.legs.map((leg, index) => (
               <div

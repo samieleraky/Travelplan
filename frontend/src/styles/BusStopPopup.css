@@ -4,20 +4,22 @@
     max-width: 250px;
     box-sizing: border-box;
     overflow: hidden;
+    font-family: var(--font-sans);
 }
 
 /* Overskrift */
 .bus-popup-title {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     font-weight: 700;
-    margin-bottom: 10px;
+    color: var(--color-ink);
+    margin-bottom: var(--space-2);
 }
 
 /* Alle afgange */
 .bus-departures {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
     width: 100%;
 }
 
@@ -25,32 +27,32 @@
 .bus-departure {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
 
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
 
-    padding: 9px;
+    padding: var(--space-2);
 
-    border-radius: 12px;
-    background: #f4f4f4;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
 
     overflow: hidden;
 }
 
 /* Busnummer */
 .bus-line {
-    flex: 0 0 55px;
+    flex: 0 0 50px;
 
-    padding: 8px 5px;
+    padding: var(--space-2) 5px;
 
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
 
-    background: #222;
+    background: var(--color-ink);
     color: white;
 
-    font-size: 15px;
+    font-size: var(--font-size-sm);
     font-weight: 700;
 
     text-align: center;
@@ -65,40 +67,43 @@
 
 /* Destination */
 .bus-destination {
-    font-size: 14px;
+    font-size: var(--font-size-md);
     font-weight: 500;
+    color: var(--color-ink);
 
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 
-    margin-bottom: 4px;
+    margin-bottom: var(--space-1);
 }
 
 /* Tid + minutter */
 .bus-time {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
 
     white-space: nowrap;
 }
 
 .bus-time strong {
-    font-size: 14px;
+    font-size: var(--font-size-md);
+    color: var(--color-ink);
 }
 
 .bus-time span {
-    color: #777;
-    font-size: 13px;
+    color: var(--color-muted);
+    font-size: var(--font-size-sm);
 }
 
 /* Loading/error */
 .bus-popup-status {
-    font-size: 13px;
-    padding: 5px 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+    padding: var(--space-1) 0;
 }
 
 .bus-popup-status.error {
-    color: #c62828;
+    color: var(--color-error);
 }

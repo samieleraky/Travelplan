@@ -24,11 +24,16 @@ public class RouteService : IRouteService
 
     public async Task<RouteResponseDto> GetRouteAsync(RouteRequestDto request)
     {
+        //Hvis bruger vælger gåtur
+        if (request.Profile == "foot-walking")
+            return await BuildWalkOnlyRouteAsync(request);
+
         var fromStops = _gtfsService
             .GetWalkableStops(request.FromLatitude, request.FromLongitude, 800, 10)
             .Select(x => x.Stop)
             .Concat(_gtfsService.GetNearbyHubStops(request.FromLatitude, request.FromLongitude, 1500))
             .Concat(_gtfsService.GetStructuralHubStops(request.FromLatitude, request.FromLongitude, 1500))
+            .Concat(_gtfsService.GetNearbyTramStops(request.FromLatitude, request.FromLongitude, 1000))
             .GroupBy(s => s.StopId)
             .Select(g => g.First())
             .ToList();
@@ -38,6 +43,7 @@ public class RouteService : IRouteService
             .Select(x => x.Stop)
             .Concat(_gtfsService.GetNearbyHubStops(request.ToLatitude, request.ToLongitude, 1500))
             .Concat(_gtfsService.GetStructuralHubStops(request.ToLatitude, request.ToLongitude, 1500))
+            .Concat(_gtfsService.GetNearbyTramStops(request.ToLatitude, request.ToLongitude, 1000))
             .GroupBy(s => s.StopId)
             .Select(g => g.First())
             .ToList();
@@ -68,6 +74,37 @@ public class RouteService : IRouteService
         if (journeys.Count == 0)
             return new RouteResponseDto();
 
+        // FindConnections registrerer én kandidat-rejse for HVERT stop langs
+        // ruten der ligger i søgeradius om destinationen (samme gælder for
+        // ombordstigning). Det giver mange "rejser" der reelt er den samme
+        // tur, bare med forskelligt på-/afstigningsstop. Behold kun den
+        // kandidat pr. unik trip-sekvens der ligger tættest (luftlinje) på de
+        // faktiske fra/til-koordinater, så vi ikke viser samme tur 5 gange
+        // (og undgår unødvendige OpenRouteService-kald for de dårlige stop).
+        journeys = journeys
+            .GroupBy(j => string.Join(">", j.Legs.Select(l => l.Trip.TripId)))
+            .Select(group => group
+                .Select(j =>
+                {
+                    var boardStop = _gtfsService.GetStopById(j.Legs.First().FromStop.StopId);
+                    var alightStop = _gtfsService.GetStopById(j.Legs.Last().ToStop.StopId);
+
+                    var walkEstimate =
+                        (boardStop != null
+                            ? GTFSService.GetDistance(request.FromLatitude, request.FromLongitude, boardStop.Latitude, boardStop.Longitude)
+                            : double.MaxValue) +
+                        (alightStop != null
+                            ? GTFSService.GetDistance(request.ToLatitude, request.ToLongitude, alightStop.Latitude, alightStop.Longitude)
+                            : double.MaxValue);
+
+                    return (Journey: j, WalkEstimate: walkEstimate);
+                })
+                .OrderBy(x => x.WalkEstimate)
+                .First().Journey)
+            .OrderBy(j => j.ArrivalTime)
+            .ThenBy(j => j.TransferCount)
+            .ToList();
+
         // Byg alle rejsemuligheder PARALLELT, i stedet for én ad gangen
         var optionTasks = journeys.Take(5).Select(j => BuildTripOptionAsync(j, request));
         var options = (await Task.WhenAll(optionTasks)).ToList();
@@ -90,6 +127,46 @@ public class RouteService : IRouteService
             Geometry = best.Geometry,
             Legs = best.Legs,
             Options = deduped
+        };
+    }
+
+
+    //BuildWalkOnlyRouteAsync metode der udregner gåtur
+
+    private async Task<RouteResponseDto> BuildWalkOnlyRouteAsync(RouteRequestDto request)
+    {
+        var walkLeg = await BuildWalkLegAsync(
+            request.FromLatitude, request.FromLongitude,
+            request.ToLatitude, request.ToLongitude,
+            "Din placering", "Destination");
+
+        if (walkLeg == null)
+            return new RouteResponseDto();
+
+        var departure = (request.DepartureDateTime ?? DateTime.Now).TimeOfDay;
+        var arrival = departure + TimeSpan.FromMinutes(walkLeg.DurationMinutes);
+
+        walkLeg.DepartureTime = departure;
+        walkLeg.ArrivalTime = arrival;
+
+        var option = new TripOptionDto
+        {
+            DepartureTime = departure,
+            ArrivalTime = arrival,
+            DurationSeconds = walkLeg.DurationMinutes * 60,
+            TransferCount = 0,
+            Distance = walkLeg.WalkDistanceMeters ?? 0,
+            Geometry = walkLeg.Geometry,
+            Legs = new List<RouteLegDto> { walkLeg }
+        };
+
+        return new RouteResponseDto
+        {
+            Distance = option.Distance,
+            Duration = option.DurationSeconds,
+            Geometry = option.Geometry,
+            Legs = option.Legs,
+            Options = new List<TripOptionDto> { option }
         };
     }
 
@@ -127,13 +204,29 @@ public class RouteService : IRouteService
 
         var legs = new List<RouteLegDto>();
 
+        // Gåben har ingen egne klokkeslæt fra OpenRouteService (kun varighed),
+        // så vi udleder dem her ift. det tilstødende transit-ben. Ellers falder
+        // BuildTripOptionAsync tilbage til journey.DepartureTime/ArrivalTime
+        // nedenfor og springer gangtiden helt over i den samlede rejsetid.
         if (walkToStopTask.Result != null)
-            legs.Add(walkToStopTask.Result);
+        {
+            var walkToStop = walkToStopTask.Result;
+            var transitDeparture = busLegs.First().DepartureTime ?? journey.DepartureTime;
+            walkToStop.ArrivalTime = transitDeparture;
+            walkToStop.DepartureTime = transitDeparture - TimeSpan.FromMinutes(walkToStop.DurationMinutes);
+            legs.Add(walkToStop);
+        }
 
         legs.AddRange(busLegs);
 
         if (walkFromStopTask.Result != null)
-            legs.Add(walkFromStopTask.Result);
+        {
+            var walkFromStop = walkFromStopTask.Result;
+            var transitArrival = busLegs.Last().ArrivalTime ?? journey.ArrivalTime;
+            walkFromStop.DepartureTime = transitArrival;
+            walkFromStop.ArrivalTime = transitArrival + TimeSpan.FromMinutes(walkFromStop.DurationMinutes);
+            legs.Add(walkFromStop);
+        }
 
         var geometry = legs.SelectMany(l => l.Geometry).ToList();
 

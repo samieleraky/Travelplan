@@ -1,0 +1,77 @@
+.app-header {
+  height: var(--header-height);
+  min-height: var(--header-height);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+
+  padding: 0 var(--space-6);
+
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-header-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.app-header-logo-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-header-logo-image {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.app-header-name {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+.app-header-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.app-header-link {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.app-header-link:hover {
+  color: var(--color-primary);
+}
+
+.app-header-mobile-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .app-header {
+    padding: 0 var(--space-4);
+  }
+
+  .app-header-nav {
+    display: none;
+  }
+}

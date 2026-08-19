@@ -1,7 +1,7 @@
 const API_URL = "https://localhost:7176/api/route";
 
 export type RouteProfile =
-  | "driving-car"
+  | "transit"
   | "foot-walking"
   | "cycling-regular";
 
@@ -68,6 +68,7 @@ export async function getRoute(
       toLatitude: request.toLatitude,
       toLongitude: request.toLongitude,
       departureDateTime: request.departureDateTime,
+      profile: request.profile,
     }),
   });
 

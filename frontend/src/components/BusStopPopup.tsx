@@ -54,7 +54,7 @@ export default function BusStopPopup({
     if (loading) {
         return (
             <div className="bus-popup-status">
-                Loading departures...
+                Henter afgange...
             </div>
         );
     }
@@ -62,7 +62,7 @@ export default function BusStopPopup({
     if (error) {
         return (
             <div className="bus-popup-status error">
-                Could not load departures.
+                Kunne ikke hente afgange.
             </div>
         );
     }
@@ -70,7 +70,7 @@ export default function BusStopPopup({
     if (departures.length === 0) {
         return (
             <div className="bus-popup-status">
-                No upcoming departures.
+                Ingen kommende afgange.
             </div>
         );
     }
@@ -79,7 +79,7 @@ export default function BusStopPopup({
         <div className="bus-popup">
 
             <div className="bus-popup-title">
-                Departures
+                Afgange
             </div>
 
             <div className="bus-departures">

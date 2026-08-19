@@ -250,6 +250,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "profile": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

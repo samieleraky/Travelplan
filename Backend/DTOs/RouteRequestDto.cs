@@ -10,6 +10,8 @@
 
         public DateTime? DepartureDateTime { get; set; } 
 
+        public string? Profile { get; set; }
+
 
     }
 }

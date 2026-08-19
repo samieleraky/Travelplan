@@ -12,5 +12,7 @@
         public bool Sunday { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
+
+        public bool IgnoreDateRange { get; set; }
     }
 }

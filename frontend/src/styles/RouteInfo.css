@@ -1,176 +1,244 @@
 .route-info {
-  position: absolute;
-  left: 330px;
-  bottom: 30px;
-
-  display: flex;
-  gap: 30px;
-
-  background: white;
-  padding: 18px 24px;
-
-  border-radius: 14px;
-
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-
-  z-index: 1000;
-}
-
-.route-info-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.route-info-item svg {
-  font-size: 20px;
-}
-
-.route-info-item div {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-4);
 }
 
-.route-info-item span {
-  font-size: 12px;
-  color: #777;
-}
-
-.route-info-item strong {
-  font-size: 16px;
-}
+/* ---- Rejsemuligheder (liste) ---- */
 
 .trip-options-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: var(--space-2);
+
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-2);
 }
 
 .trip-option-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 
+  width: 100%;
   text-align: left;
-  background: white;
-  border: 2px solid transparent;
-  border-radius: 14px;
-  padding: 12px 16px;
 
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+
+  padding: var(--space-3) var(--space-3);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: border-color 0.2s ease;
+  transition: 0.15s;
 }
 
 .trip-option-card:hover {
-  border-color: #cfd6ff;
+  background: var(--color-surface-alt);
 }
 
 .trip-option-card.selected {
-  border-color: #2F6BFF;
+  background: var(--color-primary-tint);
+  border-left-color: var(--color-primary);
 }
 
 .trip-option-times {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .trip-option-times strong {
-  font-size: 15px;
-  color: #081B37;
+  font-size: var(--font-size-base);
+  color: var(--color-ink);
 }
 
 .trip-option-times span {
-  font-size: 13px;
-  color: #777;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-muted);
 }
 
 .trip-option-legs {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-}
-
-.trip-option-leg {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .trip-option-arrow {
+  color: var(--color-faint);
   font-size: 10px;
-  color: #aaa;
   margin: 0 2px;
 }
 
+.trip-option-walk-badge,
+.trip-option-tram-badge,
 .trip-option-line-badge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 
-  background: #2F6BFF;
-  color: white;
-  font-size: 12px;
-  font-weight: 600;
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
 
-  padding: 3px 8px;
-  border-radius: 8px;
+.trip-option-walk-badge {
+  background: var(--color-walk-tint);
+  color: var(--color-walk);
+}
+
+.trip-option-tram-badge {
+  background: var(--color-tram-tint);
+  color: var(--color-tram);
+}
+
+.trip-option-line-badge {
+  background: var(--color-bus-tint);
+  color: var(--color-bus);
 }
 
 .trip-option-transfers {
-  font-size: 12px;
-  color: #999;
+  align-self: flex-start;
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
 }
 
-*/ Gå ben css i routeInfo*/
-.trip-option-walk-badge {
+/* ---- Detaljer for valgt rejse ---- */
+
+.route-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+.route-summary {
+  display: flex;
+}
+
+.route-info-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-3);
+  color: var(--color-primary);
+}
 
-  background: #e8ebf5;
-  color: #555;
-  font-size: 12px;
+.route-info-item div {
+  display: flex;
+  flex-direction: column;
+}
+
+.route-info-item span {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
   font-weight: 600;
+}
 
-  padding: 3px 8px;
-  border-radius: 8px;
+.route-info-item strong {
+  font-size: var(--font-size-lg);
+  color: var(--color-ink);
+}
+
+.route-legs h3 {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 var(--space-3) 0;
+}
+
+.route-leg {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.route-leg-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: var(--color-bus-tint);
+  color: var(--color-bus);
+  font-size: 13px;
 }
 
 .route-leg-walk .route-leg-icon {
-  background: #e8ebf5;
-  color: #555;
-}
-
-.route-leg-walk .route-line {
-  color: #555;
-}
-
-/*Tram*/
-
-.trip-option-tram-badge {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-
-  background: #00A896;
-  color: white;
-  font-size: 12px;
-  font-weight: 600;
-
-  padding: 3px 8px;
-  border-radius: 8px;
+  background: var(--color-walk-tint);
+  color: var(--color-walk);
 }
 
 .route-leg-tram .route-leg-icon {
-  background: #00A896;
-  color: white;
+  background: var(--color-tram-tint);
+  color: var(--color-tram);
 }
 
-.route-leg-tram .route-line {
-  color: #00A896;
+.route-leg-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.route-leg-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.route-line {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.route-destination {
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-stop {
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-soft);
+  margin-top: var(--space-1);
+}
+
+.route-time {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+  display: inline-block;
+  margin-left: var(--space-2);
+}
+
+.route-arrow {
+  color: var(--color-faint);
+  font-size: var(--font-size-xs);
+  margin: 2px 0;
+}
+
+.route-duration {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-bus);
 }
