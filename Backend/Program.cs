@@ -19,11 +19,13 @@ builder.Services.AddCors(options =>
 // Services
 builder.Services.AddControllers();
 builder.Services.AddHttpClient();
+builder.Services.AddMemoryCache();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<GTFSService>();
 builder.Services.AddScoped<IPlaceService, PlaceService>();
 builder.Services.AddScoped<IRouteService, RouteService>();
+builder.Services.AddScoped<TitsaLiveService>();
 builder.Services.AddSingleton<TransitPlanner>();
 
 builder.Services.AddDbContext<ViaGooDbContext>(options =>

@@ -9,13 +9,15 @@ namespace Backend.Controllers;
 public class GTFSController : ControllerBase
 {
     private readonly GTFSService _gtfsService;
+    private readonly TitsaLiveService _titsaLiveService;
 
     // Standard søgeradius i meter, hvis intet andet angives
     private const double DefaultRadiusMeters = 1000;
 
-    public GTFSController(GTFSService gtfsService)
+    public GTFSController(GTFSService gtfsService, TitsaLiveService titsaLiveService)
     {
         _gtfsService = gtfsService;
+        _titsaLiveService = titsaLiveService;
     }
 
     // POST api/gtfs/nearby
@@ -47,14 +49,19 @@ public class GTFSController : ControllerBase
     }
 
     // GET api/gtfs/{stopId}/departures
-    // Gets the next departures from a specific bus stop
+    // Gets the next departures from a specific bus stop.
+    // Forsøger live ankomster fra TITSA først; falder tilbage til de
+    // statiske GTFS-baserede afgange hvis live-data ikke er tilgængelig.
     [HttpGet("{stopId}/departures")]
-    public IActionResult GetDepartures(
+    public async Task<IActionResult> GetDepartures(
         string stopId,
         [FromQuery] int count = 5)
     {
+        var liveDepartures =
+            await _titsaLiveService.GetLiveDeparturesAsync(stopId, count);
+
         var departures =
-            _gtfsService.GetNextDepartures(stopId, count);
+            liveDepartures ?? _gtfsService.GetNextDepartures(stopId, count);
 
         return Ok(departures);
     }

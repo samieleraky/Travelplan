@@ -27,17 +27,18 @@ export default function LandingPage() {
   const selectedOption = route?.options?.[selectedOptionIndex];
 
   // Saml mellemstop fra alle bus-ben i den valgte rejse, til visning på kortet.
-  // Hvert stop mærkes med om det sidder på en tram-linje, så prikken på kortet
-  // kan farves som resten af det ben (tram = turkis, bus = blå).
-  const busStops: RouteStopMarker[] =
-    selectedOption?.legs
-      .filter((leg) => leg.type === "bus")
-      .flatMap((leg) =>
-        (leg.intermediateStops ?? []).map((stop) => ({
-          ...stop,
-          isTram: leg.routeType === 0,
-        }))
-      ) ?? [];
+  // Hvert stop mærkes med linje + om det er tram, så prikken på kortet kan
+  // farves som resten af det ben (tram = turkis, bus = pr.-linje-farve).
+ const busStops: RouteStopMarker[] =
+  selectedOption?.legs
+    .filter((leg) => leg.type === "bus")
+    .flatMap((leg) =>
+      (leg.intermediateStops ?? []).map((stop) => ({
+        ...stop,
+        isTram: leg.routeType === 0,
+        line: leg.line,
+      }))
+    ) ?? [];
 
   return (
     <div className="landing-page">

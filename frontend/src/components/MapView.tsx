@@ -14,11 +14,11 @@ import { FaPersonWalking } from "react-icons/fa6";
 import type { NearbyStop } from "../services/gtfsService";
 import type { RouteLeg, StopMarker } from "../services/routeService";
 import BusStopPopup from "./BusStopPopup";
+import { getLineColor } from "../utils/lineColor";
 
 import "../styles/MapView.css";
 
 // Matcher farverne i tokens.css (Leaflet kan ikke læse CSS custom properties)
-const COLOR_BUS = "#2f6bff";
 const COLOR_TRAM = "#00a896";
 const COLOR_WALK = "#6b7686";
 const COLOR_WALK_PRIMARY = "#1a1f29"; // massiv mørk linje til en hel gåtur
@@ -31,7 +31,7 @@ function formatWalkDuration(minutes: number) {
 
 // Mellemstop mærket med hvilket transportmiddel de sidder på, så prikken
 // på kortet kan få samme farve som selve ruten (tram = turkis, bus = blå).
-export type RouteStopMarker = StopMarker & { isTram?: boolean };
+export type RouteStopMarker = StopMarker & { isTram?: boolean; line?: string };
 
 type MapViewProps = {
   geometry: [number, number][];
@@ -146,7 +146,7 @@ export default function MapView({
                             lineCap: "round",
                           }
                       : {
-                          color: isTram ? COLOR_TRAM : COLOR_BUS,
+                          color: isTram ? COLOR_TRAM : getLineColor(leg.line),
                           weight: 6,
                         }
                   }
@@ -196,7 +196,7 @@ export default function MapView({
             center={[stop.latitude, stop.longitude]}
             radius={5}
             pathOptions={{
-              color: stop.isTram ? COLOR_TRAM : COLOR_BUS,
+              color: stop.isTram ? COLOR_TRAM : getLineColor(stop.line),
               weight: 2,
               fillColor: "#ffffff",
               fillOpacity: 1,

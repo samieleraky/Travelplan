@@ -1,5 +1,6 @@
 import { FaBus, FaTrain, FaClock, FaArrowRight, FaPersonWalking } from "react-icons/fa6";
 import type { TripOption } from "../services/routeService";
+import { getLineColor } from "../utils/lineColor";
 import "../styles/RouteInfo.css";
 
 type RouteInfoProps = {
@@ -72,7 +73,13 @@ export default function RouteInfo({
                       <FaTrain /> {leg.line}
                     </span>
                   ) : (
-                    <span className="trip-option-line-badge">
+                    <span
+                      className="trip-option-line-badge"
+                      style={{
+                        background: `${getLineColor(leg.line)}1a`,
+                        color: getLineColor(leg.line),
+                      }}
+                    >
                       <FaBus /> {leg.line}
                     </span>
                   )}
@@ -118,7 +125,17 @@ export default function RouteInfo({
                 }
                 key={`${leg.line ?? "walk"}-${index}`}
               >
-                <div className="route-leg-icon">
+                <div
+                  className="route-leg-icon"
+                  style={
+                    leg.type !== "walk" && !isTram(leg)
+                      ? {
+                          background: `${getLineColor(leg.line)}1a`,
+                          color: getLineColor(leg.line),
+                        }
+                      : undefined
+                  }
+                >
                   {leg.type === "walk" ? (
                     <FaPersonWalking />
                   ) : isTram(leg) ? (
