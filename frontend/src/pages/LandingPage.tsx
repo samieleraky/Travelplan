@@ -5,7 +5,6 @@ import SearchPanel, { type RouteData } from "../components/SearchPanel";
 import MapView from "../components/MapView";
 import RouteInfo from "../components/RouteInfo";
 
-import type { NearbyStop } from "../services/gtfsService";
 import type { RouteStopMarker } from "../components/MapView";
 
 import "../styles/LandingPage.css";
@@ -14,7 +13,6 @@ type MobileView = "list" | "map";
 
 export default function LandingPage() {
   const [route, setRoute] = useState<RouteData | null>(null);
-  const [nearbyStops, setNearbyStops] = useState<NearbyStop[]>([]);
   const [selectedOptionIndex, setSelectedOptionIndex] = useState(0);
   const [mobileView, setMobileView] = useState<MobileView>("list");
 
@@ -63,7 +61,7 @@ export default function LandingPage() {
 
       <div className={`app-body app-body-${mobileView}`}>
         <div className="app-panel">
-          <SearchPanel setRoute={handleSetRoute} setNearbyStops={setNearbyStops} />
+          <SearchPanel setRoute={handleSetRoute} />
 
           {route && route.options.length > 0 && (
             <RouteInfo
@@ -78,7 +76,6 @@ export default function LandingPage() {
           <MapView
             geometry={selectedOption?.geometry ?? route?.geometry ?? []}
             legs={selectedOption?.legs}
-            nearbyStops={nearbyStops}
             busStops={busStops}
           />
         </div>

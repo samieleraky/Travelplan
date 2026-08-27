@@ -10,11 +10,6 @@ import {
 } from "../services/routeService";
 
 import {
-  getNearbyStops,
-  type NearbyStop,
-} from "../services/gtfsService";
-
-import {
   FaLocationDot,
   FaBus,
   FaLocationCrosshairs, 
@@ -40,13 +35,11 @@ export interface RouteData {
 
 type SearchPanelProps = {
   setRoute: (route: RouteData) => void;
-  setNearbyStops: (stops: NearbyStop[]) => void;
 };
 
 
 export default function SearchPanel({
   setRoute,
-  setNearbyStops,
 }: SearchPanelProps) {
 
   const [from, setFrom] = useState("");
@@ -127,13 +120,6 @@ const [locationError, setLocationError] = useState<string | null>(null);
       legs: route.legs ?? [],
       options: route.options,
     });
-
-    const stops = await getNearbyStops(
-      selectedFrom.latitude,
-      selectedFrom.longitude
-    );
-
-    setNearbyStops(stops);
 
   } catch (error) {
     console.error("Failed to get route:", error);

@@ -11,7 +11,6 @@ import {
 
 import { useEffect } from "react";
 import { FaPersonWalking } from "react-icons/fa6";
-import type { NearbyStop } from "../services/gtfsService";
 import type { RouteLeg, StopMarker } from "../services/routeService";
 import BusStopPopup from "./BusStopPopup";
 import { getLineColor } from "../utils/lineColor";
@@ -36,7 +35,6 @@ export type RouteStopMarker = StopMarker & { isTram?: boolean; line?: string };
 type MapViewProps = {
   geometry: [number, number][];
   legs?: RouteLeg[]; // ny — bruges til at style hvert ben (gang/bus/tram) hver for sig
-  nearbyStops: NearbyStop[];
   busStops?: RouteStopMarker[]; // ny — mellemstop for den valgte rejse
 };
 
@@ -63,7 +61,6 @@ function RouteMap({
 export default function MapView({
   geometry,
   legs = [],
-  nearbyStops,
   busStops = [],
 }: MapViewProps) {
 
@@ -202,33 +199,10 @@ export default function MapView({
               fillOpacity: 1,
             }}
           >
-            <Popup>
-              {stop.name}
+            <Popup maxWidth={380} minWidth={320}>
+              <BusStopPopup stopId={stop.stopId} />
             </Popup>
           </CircleMarker>
-        ))}
-
-        {/* =========================
-            NEARBY BUS STOPS
-        ========================= */}
-
-        {nearbyStops.map((stop) => (
-          <Marker
-            key={stop.stopId}
-            position={[
-              stop.latitude,
-              stop.longitude,
-            ]}
-          >
-            <Popup
-              maxWidth={380}
-              minWidth={320}
-            >
-              <BusStopPopup
-                stopId={stop.stopId}
-              />
-            </Popup>
-          </Marker>
         ))}
 
       </MapContainer>
