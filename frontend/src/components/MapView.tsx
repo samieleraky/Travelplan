@@ -200,7 +200,7 @@ export default function MapView({
             }}
           >
             <Popup maxWidth={380} minWidth={320}>
-              <BusStopPopup stopId={stop.stopId} />
+              <BusStopPopup stopId={stop.stopId} isTram={stop.isTram} />
             </Popup>
           </CircleMarker>
         ))}

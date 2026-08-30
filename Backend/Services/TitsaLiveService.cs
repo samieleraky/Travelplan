@@ -72,11 +72,17 @@ public class TitsaLiveService
                 if (!int.TryParse(minutosText, out var minutter))
                     return null;
 
+                // now + minutter kan rulle forbi midnat — TimeSpan pakker ikke
+                // det ind i et normalt 0-24-timers ur af sig selv (viser fx
+                // "1.00:08:37" i stedet for "00:08:37"), så vi wrapper manuelt.
+                var departureTime = now + TimeSpan.FromMinutes(minutter);
+                departureTime = TimeSpan.FromTicks(departureTime.Ticks % TimeSpan.TicksPerDay);
+
                 return new BusDeparture
                 {
                     Line = el.Element("linea")?.Value ?? "",
                     Destination = el.Element("destinoLinea")?.Value ?? "",
-                    DepartureTime = now + TimeSpan.FromMinutes(minutter),
+                    DepartureTime = departureTime,
                     MinutesUntilDeparture = minutter
                 };
             })

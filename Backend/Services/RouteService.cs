@@ -138,7 +138,7 @@ public class RouteService : IRouteService
         var walkLeg = await BuildWalkLegAsync(
             request.FromLatitude, request.FromLongitude,
             request.ToLatitude, request.ToLongitude,
-            "Din placering", "Destination");
+            "Your location", "Destination");
 
         if (walkLeg == null)
             return new RouteResponseDto();
@@ -189,7 +189,7 @@ public class RouteService : IRouteService
             ? BuildWalkLegAsync(
                 request.FromLatitude, request.FromLongitude,
                 firstStopInfo.Latitude, firstStopInfo.Longitude,
-                "Din placering", firstStopInfo.Name)
+                "Your location", firstStopInfo.Name)
             : Task.FromResult<RouteLegDto?>(null);
 
         var walkFromStopTask = lastStopInfo != null

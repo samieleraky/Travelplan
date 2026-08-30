@@ -89,7 +89,7 @@ export default function RouteInfo({
 
             {option.transferCount > 0 && (
               <span className="trip-option-transfers">
-                {option.transferCount} skift
+                {option.transferCount} transfer{option.transferCount > 1 ? "s" : ""}
               </span>
             )}
           </button>
@@ -105,14 +105,14 @@ export default function RouteInfo({
             <div className="route-info-item">
               <FaClock />
               <div>
-                <span>Rejsetid</span>
+                <span>Travel time</span>
                 <strong>{formatDuration(selected.durationSeconds)}</strong>
               </div>
             </div>
           </div>
 
           <div className="route-legs">
-            <h3>Rejse</h3>
+            <h3>Journey</h3>
 
             {selected.legs.map((leg, index) => (
               <div
@@ -149,7 +149,7 @@ export default function RouteInfo({
 
                   {leg.type === "walk" ? (
                     <div className="route-leg-header">
-                      <strong className="route-line">Gå</strong>
+                      <strong className="route-line">Walk</strong>
                       <span className="route-destination">
                         {leg.durationMinutes} min
                         {leg.walkDistanceMeters ? ` (${Math.round(leg.walkDistanceMeters)} m)` : ""}

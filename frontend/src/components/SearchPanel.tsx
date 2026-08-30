@@ -79,7 +79,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
 
  const handleFindRoute = async () => {
   if (!selectedFrom || !selectedTo) {
-    alert("Vælg venligst både fra- og tilsted.");
+    alert("Please choose both a start and destination.");
     return;
   }
 
@@ -102,7 +102,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
     console.log("ROUTE:", route);
 
     if (!route.options || route.options.length === 0) {
-      setSearchError("Ingen rute fundet. Prøv et andet tidspunkt eller sted.");
+      setSearchError("No route found. Try a different time or location.");
       setRoute({
         distance: 0,
         duration: 0,
@@ -123,7 +123,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
 
   } catch (error) {
     console.error("Failed to get route:", error);
-    setSearchError("Der opstod en fejl. Tjek din forbindelse og prøv igen.");
+    setSearchError("Something went wrong. Check your connection and try again.");
   } finally {
     setIsSearching(false);
   }
@@ -186,7 +186,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
 //Handle location of user 
   const handleUseMyLocation = () => {
   if (!("geolocation" in navigator)) {
-    setLocationError("Din browser understøtter ikke lokalisering.");
+    setLocationError("Your browser doesn't support location services.");
     return;
   }
 
@@ -195,9 +195,9 @@ const [locationError, setLocationError] = useState<string | null>(null);
 
   navigator.geolocation.getCurrentPosition(
     (position) => {
-      setFrom("Din placering");
+      setFrom("Your location");
       setSelectedFrom({
-        name: "Din placering",
+        name: "Your location",
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
       });
@@ -205,7 +205,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
       setLocating(false);
     },
     () => {
-      setLocationError("Kunne ikke finde din placering. Tillad adgang til lokalisering.");
+      setLocationError("Could not find your location. Please allow location access.");
       setLocating(false);
     },
     { enableHighAccuracy: true, timeout: 10000 }
@@ -218,7 +218,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
 
   const departureLabel = (() => {
     if (departureMode === "now" || !departureDateTime) {
-      return "Afgang nu";
+      return "Depart now";
     }
 
     const date = new Date(departureDateTime);
@@ -234,16 +234,16 @@ const [locationError, setLocationError] = useState<string | null>(null);
   return (
     <div className="search-panel">
 
-      <h1>Hvor skal du hen?</h1>
+      <h1>Hi, where do you want to go?</h1>
 
       <div className="input-group">
-        <label>Fra</label>
+        <label>From</label>
 
         <div className="input-wrapper">
           <FaLocationDot />
           <input
             type="text"
-            placeholder="Startsted"
+            placeholder="Start"
             value={from}
             onChange={(e) => handleFromChange(e.target.value)}
           />
@@ -252,7 +252,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
             className="locate-button"
             onClick={handleUseMyLocation}
             disabled={locating}
-            title="Brug min placering"
+            title="Use my location"
           >
             {locating ? <span className="route-button-spinner" /> : <FaLocationCrosshairs />}
           </button>
@@ -284,7 +284,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
       </button>
 
       <div className="input-group">
-        <label>Til</label>
+        <label>To</label>
 
         <div className="input-wrapper">
           <FaLocationDot />
@@ -322,7 +322,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
     onClick={() => setProfile("transit")}
   >
     <FaBus />
-    <span>Offentlig transport</span>
+    <span>Public transport</span>
   </button>
 
   <button
@@ -331,7 +331,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
     onClick={() => setProfile("foot-walking")}
   >
     <FaPersonWalking />
-    <span>Gang</span>
+    <span>Walking</span>
   </button>
 </div>
 
@@ -368,7 +368,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
                   setShowDeparturePicker(false);
                 }}
               >
-                Afgang nu
+                Depart now
               </button>
 
               <button
@@ -380,7 +380,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
                 }
                 onClick={() => setDepartureMode("custom")}
               >
-                Vælg tidspunkt
+                Choose time
               </button>
 
             </div>
@@ -419,7 +419,7 @@ const [locationError, setLocationError] = useState<string | null>(null);
   {isSearching ? (
     <span className="route-button-spinner" />
   ) : (
-    "Find rejse"
+    "Find Route"
   )}
 </button>
 

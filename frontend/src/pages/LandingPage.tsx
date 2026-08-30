@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import Header from "../components/Header";
 import SearchPanel, { type RouteData } from "../components/SearchPanel";
 import MapView from "../components/MapView";
 import RouteInfo from "../components/RouteInfo";
@@ -40,22 +39,20 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page">
-      <Header />
-
       <div className="app-mobile-toggle">
         <button
           type="button"
           className={mobileView === "list" ? "active" : ""}
           onClick={() => setMobileView("list")}
         >
-          Liste
+          List
         </button>
         <button
           type="button"
           className={mobileView === "map" ? "active" : ""}
           onClick={() => setMobileView("map")}
         >
-          Kort
+          Map
         </button>
       </div>
 
